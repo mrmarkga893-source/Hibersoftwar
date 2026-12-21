@@ -1,0 +1,112 @@
+/* Next.js font variables, responsive menu polish, and small state helpers.
+   The main visual system lives in globals.css and matches the source design. */
+body {
+  font-family: var(--font-figtree), Figtree, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.logo,
+.num,
+.hero-stats b {
+  font-family: var(--font-bricolage), 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+.logo small {
+  font-family: var(--font-figtree), Figtree, sans-serif;
+}
+
+.meter {
+  pointer-events: none;
+}
+
+@media (max-width: 1180px) {
+  .links {
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    box-shadow: 0 18px 30px #0e1a3014;
+  }
+}
+
+.form-note {
+  display: inline-block;
+  margin-top: 0.45rem;
+  color: var(--mute);
+  font-size: 0.86rem;
+}
+
+.plan-note {
+  min-height: 1.2rem;
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--mute);
+}
+
+.btn:disabled,
+.course button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* The copy button and social buttons can show longer labels on small screens. */
+.social button {
+  text-align: left;
+}
+
+/* Two-person team: center the cards and keep a tidy row on desktop. */
+#team .track-x {
+  justify-content: center;
+  gap: 1.2rem;
+}
+
+#team .mem {
+  flex: 0 1 420px;
+  max-width: 100%;
+  padding: 1.6rem;
+}
+
+#team .mem p {
+  margin-top: 0.9rem;
+}
+
+#team .mem img.av {
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+#team .mem:hover img.av,
+#team .mem:hover, .mem:hover .av:not(img) {
+  box-shadow: 0 12px 26px #2f5bff33;
+}
+
+#team .mem:hover img.av {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+#team .mem .av:not(img) {
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  font-size: 1.6rem;
+  margin: 0.8rem 0 1rem;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+#team .mem:hover .av:not(img) {
+  transform: translateY(-3px) rotate(2deg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

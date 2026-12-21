@@ -1,0 +1,20 @@
+{
+  "name": "hibret-software-solutions",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,portal,api -c blue,magenta,green \"npm run dev -w @hibret/web\" \"npm run dev -w @hibret/portal\" \"npm run start:dev -w @hibret/api\"",
+    "dev:web": "npm run dev -w @hibret/web",
+    "dev:portal": "npm run dev -w @hibret/portal",
+    "dev:api": "npm run start:dev -w @hibret/api",
+    "build": "npm run build -w @hibret/api && npm run build -w @hibret/web && npm run build -w @hibret/portal",
+    "start": "concurrently -k -n web,portal,api -c blue,magenta,green \"npm run start -w @hibret/web\" \"npm run start -w @hibret/portal\" \"npm run start:prod -w @hibret/api\"",
+    "typecheck": "npm run typecheck -w @hibret/web && npm run typecheck -w @hibret/portal && npm run typecheck -w @hibret/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
