@@ -1,0 +1,24 @@
+{
+  "name": "hibret-software-solutions",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/website/frontend",
+    "apps/website/backend",
+    "apps/portal/frontend",
+    "apps/portal/backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,portal,api,portal-api -c blue,magenta,green,yellow \"npm run dev -w @hibret/website-frontend\" \"npm run dev -w @hibret/portal-frontend\" \"npm run start:dev -w @hibret/website-backend\" \"npm run start:dev -w @hibret/portal-backend\"",
+    "dev:web": "npm run dev -w @hibret/website-frontend",
+    "dev:portal": "npm run dev -w @hibret/portal-frontend",
+    "dev:api": "npm run start:dev -w @hibret/website-backend",
+    "dev:portal-api": "npm run start:dev -w @hibret/portal-backend",
+    "build": "npm run build -w @hibret/website-backend && npm run build -w @hibret/portal-backend && npm run build -w @hibret/website-frontend && npm run build -w @hibret/portal-frontend",
+    "start": "concurrently -k -n web,portal,api,portal-api -c blue,magenta,green,yellow \"npm run start -w @hibret/website-frontend\" \"npm run start -w @hibret/portal-frontend\" \"npm run start:prod -w @hibret/website-backend\" \"npm run start:prod -w @hibret/portal-backend\"",
+    "typecheck": "npm run typecheck -w @hibret/website-frontend && npm run typecheck -w @hibret/portal-frontend && npm run typecheck -w @hibret/website-backend && npm run typecheck -w @hibret/portal-backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

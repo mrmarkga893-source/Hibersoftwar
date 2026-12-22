@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #f4f5f7;
+  --color-ink: #0e1a30;
+  --color-mute: #546179;
+  --color-line: #dbe4ea;
+  --color-brand: #2f5bff;
+  --color-tint: #ebefff;
+  --color-warn: #c79500;
+  --color-warn-bg: #fff4d6;
+  --color-warn-ink: #7a5600;
+  --color-ok: #078930;
+  --color-ok-bg: #dff3e5;
+  --color-ok-ink: #056b25;
+  --color-danger: #da121a;
+  --color-danger-bg: #fde4e4;
+  --color-danger-ink: #aa1111;
+  --font-sans: var(--font-figtree), Figtree, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-[15px] leading-[1.55] text-ink;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display leading-[1.15] tracking-[-0.02em];
+  }
+
+  h1 {
+    @apply text-[1.7rem];
+  }
+
+  h3 {
+    @apply mb-[0.4rem];
+  }
+
+  small {
+    @apply block text-[0.8rem] text-mute;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    @apply cursor-default opacity-40;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply w-full rounded-[10px] border border-line bg-white px-[0.8rem] py-[0.6rem] text-inherit;
+  }
+
+  label {
+    @apply mb-[0.25rem] mt-[0.7rem] block text-[0.85rem] font-bold;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-brand;
+  }
+
+  .lucide {
+    @apply size-[1.15em] shrink-0 align-[-0.2em];
+  }
+}
