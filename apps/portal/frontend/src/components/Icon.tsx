@@ -1,0 +1,62 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  Building,
+  Building2,
+  Check,
+  FilePlus,
+  Globe,
+  GraduationCap,
+  Image as ImageIcon,
+  Kanban,
+  LayoutDashboard,
+  LogOut,
+  MessageSquarePlus,
+  Plus,
+  Rocket,
+  Send,
+  ShieldCheck,
+  Trash2,
+  TriangleAlert,
+  User,
+  UserPlus,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import type { IconName } from '@/lib/portal';
+
+const ICONS: Record<IconName, LucideIcon> = {
+  'layout-dashboard': LayoutDashboard,
+  globe: Globe,
+  users: Users,
+  'graduation-cap': GraduationCap,
+  'user-plus': UserPlus,
+  'building-2': Building2,
+  building: Building,
+  kanban: Kanban,
+  wallet: Wallet,
+  'log-out': LogOut,
+  'triangle-alert': TriangleAlert,
+  bell: Bell,
+  x: X,
+  'message-square-plus': MessageSquarePlus,
+  'trash-2': Trash2,
+  send: Send,
+  image: ImageIcon,
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
+  plus: Plus,
+  'file-plus': FilePlus,
+  rocket: Rocket,
+  'shield-check': ShieldCheck,
+  user: User,
+  check: Check,
+};
+
+export function Icon({ name }: { name: IconName }) {
+  const Component = ICONS[name];
+  return <Component aria-hidden="true" />;
+}
