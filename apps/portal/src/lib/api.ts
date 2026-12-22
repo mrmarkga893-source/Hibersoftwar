@@ -1,0 +1,179 @@
+import type { PortalState, Role } from './types';
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
+).replace(/\/$/, '');
+
+const TOKEN_KEY = 'hibret_portal_token';
+
+let token: string | null = null;
+
+function readToken(): string {
+  if (token !== null) return token;
+  if (typeof window === 'undefined') return '';
+  token = window.localStorage.getItem(TOKEN_KEY) ?? '';
+  return token;
+}
+
+export function setToken(value: string): void {
+  token = value;
+  if (typeof window !== 'undefined') {
+    if (value) window.localStorage.setItem(TOKEN_KEY, value);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  const current = readToken();
+  if (current) headers.Authorization = `Bearer ${current}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/portal${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(
+      'Cannot reach the API. Make sure the API is running on port 4000.',
+      0,
+    );
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Keep null when the API does not return JSON.
+  }
+
+  if (!response.ok) {
+    const raw = payload as { message?: string | string[] } | null;
+    const message = Array.isArray(raw?.message)
+      ? raw.message.join(', ')
+      : raw?.message || 'The request failed. Please try again.';
+    throw new ApiError(message, response.status);
+  }
+
+  return payload as T;
+}
+
+function action<T>(path: string, body?: unknown): Promise<PortalState> {
+  return call<PortalState>('POST', path, body);
+}
+
+export const portalApi = {
+  login(email: string, password: string) {
+    return call<{ token: string; state: PortalState }>('POST', '/auth/login', {
+      email,
+      password,
+    });
+  },
+  logout() {
+    return call<{ ok: true }>('POST', '/auth/logout');
+  },
+  state() {
+    return call<PortalState>('GET', '/state');
+  },
+
+  publishText(id: string, value: string) {
+    return action(`/site/texts/${id}/publish`, { value });
+  },
+  addMedia(name: string, dataUrl: string) {
+    return action('/site/media', { name, dataUrl });
+  },
+  toggleMedia(id: string) {
+    return action(`/site/media/${id}/toggle`);
+  },
+  removeMedia(id: string) {
+    return action(`/site/media/${id}/remove`);
+  },
+  addFeature(title: string, description: string) {
+    return action('/site/features', { title, description });
+  },
+  toggleFeature(id: string) {
+    return action(`/site/features/${id}/toggle`);
+  },
+  removeFeature(id: string) {
+    return action(`/site/features/${id}/remove`);
+  },
+
+  addTeam(payload: { name: string; title: string; email: string; role: Role }) {
+    return action('/team', payload);
+  },
+  removeTeam(id: string) {
+    return action(`/team/${id}/remove`);
+  },
+  toggleTeamWebsite(id: string) {
+    return action(`/team/${id}/website`);
+  },
+
+  updatePipeline(
+    kind: string,
+    id: number,
+    patch: { status?: string; owner?: string },
+  ) {
+    return action(`/pipelines/${kind}/${id}/update`, patch);
+  },
+  addNote(kind: string, id: number, text: string) {
+    return action(`/pipelines/${kind}/${id}/notes`, { text });
+  },
+  convertRequest(id: number) {
+    return action(`/pipelines/req/${id}/convert`);
+  },
+
+  addCustomer(payload: { name: string; sector: string; contact: string }) {
+    return action('/customers', payload);
+  },
+  toggleCustomerWebsite(id: string) {
+    return action(`/customers/${id}/website`);
+  },
+  removeCustomer(id: string) {
+    return action(`/customers/${id}/remove`);
+  },
+
+  addProject(payload: {
+    name: string;
+    customer: string;
+    owner: string;
+    due: string;
+    budget: number;
+  }) {
+    return action('/projects', payload);
+  },
+  moveProject(id: number, direction: 1 | -1) {
+    return action(`/projects/${id}/move`, { direction });
+  },
+
+  addInvoice(payload: {
+    customer: string;
+    description: string;
+    amount: number;
+    due: string;
+  }) {
+    return action('/invoices', payload);
+  },
+  payInvoice(id: number) {
+    return action(`/invoices/${id}/pay`);
+  },
+  remindInvoice(id: number) {
+    return action(`/invoices/${id}/remind`);
+  },
+};
