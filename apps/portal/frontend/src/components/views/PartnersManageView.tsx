@@ -35,6 +35,12 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
   const [proposals, setProposals] = useState<
     Awaited<ReturnType<typeof portalApi.getPartnerProposals>>
   >([]);
+  const [accounts, setAccounts] = useState<
+    Awaited<ReturnType<typeof portalApi.partnerAccounts>>
+  >([]);
+  const [accountCommissionDrafts, setAccountCommissionDrafts] = useState<
+    Record<string, string>
+  >({});
   const [referrals, setReferrals] = useState<
     Awaited<ReturnType<typeof portalApi.partnerReferrals>>
   >([]);
@@ -78,12 +84,14 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
   const loadProposals = async () => {
     setLoadingProposals(true);
     try {
-      const [list, refs] = await Promise.all([
+      const [list, refs, accts] = await Promise.all([
         portalApi.getPartnerProposals(),
         portalApi.partnerReferrals().catch(() => []),
+        portalApi.partnerAccounts().catch(() => []),
       ]);
       setProposals(list);
       setReferrals(refs);
+      setAccounts(accts);
     } catch {
       setProposals([]);
     } finally {
@@ -101,6 +109,10 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
       portalApi
         .partnerReferrals()
         .then(setReferrals)
+        .catch(() => {});
+      portalApi
+        .partnerAccounts()
+        .then(setAccounts)
         .catch(() => {});
     }, 8000);
     return () => window.clearInterval(timer);
@@ -271,6 +283,119 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
             {liveCustomers} / {customers.length}
           </div>
         </div>
+      </div>
+
+      {/* Registered Partner Accounts (Approve & Set Commission %) */}
+      <div className={`${cardClass} mb-4 overflow-hidden !p-0`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-[#f8faff] px-5 py-3.5">
+          <div>
+            <h3 className="font-display text-[1.05rem] font-bold text-ink">
+              Registered Partner Accounts ({accounts.length})
+            </h3>
+            <p className="text-[0.8rem] text-mute">
+              Approve new partners who signed up on the website and assign their
+              promoter commission percentage (%).
+            </p>
+          </div>
+          <span className={badgeClass('b')}>
+            {accounts.filter((a) => !a.approved).length} pending approval
+          </span>
+        </div>
+        {accounts.length === 0 ? (
+          <p className="p-6 text-center text-[0.86rem] text-mute">
+            No registered partner accounts yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] border-collapse text-left text-[0.85rem]">
+              <thead>
+                <tr className="border-b border-line bg-[#f4f7fc] text-[0.74rem] font-extrabold uppercase tracking-wider text-mute">
+                  <th className="px-4 py-3">Partner / Company</th>
+                  <th className="px-4 py-3">Contact &amp; Email</th>
+                  <th className="px-4 py-3">Referral Code</th>
+                  <th className="px-4 py-3">Commission %</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {accounts.map((acct) => {
+                  const pct =
+                    accountCommissionDrafts[acct.id] ??
+                    String(acct.commissionPercent ?? 10);
+                  return (
+                    <tr key={acct.id} className="hover:bg-[#f8faff]">
+                      <td className="px-4 py-3">
+                        <b className="block text-ink">{acct.organizationName}</b>
+                        <span className="text-[0.76rem] text-mute">
+                          {acct.partnerType}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <b className="block text-ink">{acct.contactName}</b>
+                        <span className="text-[0.76rem] text-mute">
+                          {acct.email} · {acct.phone}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[0.8rem] font-bold text-brand">
+                        {acct.referralCode || 'HIB-PARTNER'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          min="0"
+                          max="50"
+                          value={pct}
+                          onChange={(e) =>
+                            setAccountCommissionDrafts((prev) => ({
+                              ...prev,
+                              [acct.id]: e.target.value,
+                            }))
+                          }
+                          className="w-20 rounded-lg border border-line px-2 py-1 text-[0.82rem]"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={badgeClass(acct.approved ? 'o' : 'w')}>
+                          {acct.approved ? 'Approved' : 'Pending Approval'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              try {
+                                await portalApi.approvePartnerAccount(acct.id, {
+                                  approved: true,
+                                  commissionPercent: Number(pct) || 10,
+                                });
+                                await loadProposals();
+                                toast(
+                                  `${acct.organizationName} approved (${Number(pct) || 10}% commission)`,
+                                );
+                              } catch (err) {
+                                toast(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Could not approve partner',
+                                );
+                              }
+                            }}
+                            className={buttonClass('primary', { small: true })}
+                          >
+                            {acct.approved ? 'Update %' : 'Approve & Set %'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Incoming Partner Proposals */}

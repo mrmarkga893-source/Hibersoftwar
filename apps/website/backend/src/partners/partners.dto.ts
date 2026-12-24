@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -203,4 +204,16 @@ export class UpdateReferralDto {
   @IsOptional()
   @IsIn(['Submitted', 'Contacted', 'Active Deal', 'Paid Out', 'Declined'])
   status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+}
+
+export class ApprovePartnerAccountDto {
+  @IsOptional()
+  @IsBoolean()
+  approved?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  commissionPercent?: number;
 }

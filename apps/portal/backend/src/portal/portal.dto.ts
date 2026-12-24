@@ -551,6 +551,17 @@ export class UpdatePartnerReferralDto {
   status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
 }
 
+export class ApprovePartnerAccountDto {
+  @IsOptional()
+  @IsBoolean()
+  approved?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  commissionPercent?: number;
+}
+
 export class ChatAttachmentDto {
   @IsString()
   @MinLength(1)

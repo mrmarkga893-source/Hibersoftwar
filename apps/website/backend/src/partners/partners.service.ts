@@ -12,6 +12,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type {
+  ApprovePartnerAccountDto,
   CreateProposalDto,
   CreateReferralDto,
   PartnerSignInDto,
@@ -52,6 +53,9 @@ export interface PartnerProfile {
   email: string;
   phone: string;
   partnerType: string;
+  approved?: boolean;
+  commissionPercent?: number;
+  referralCode?: string;
   createdAt: string;
 }
 
@@ -118,6 +122,8 @@ export class PartnersService {
       email: 'promoter1@hibret.demo',
       phone: '+251 911 456 789',
       partnerType: 'Technology & Cloud',
+      approved: true,
+      commissionPercent: 10,
       passwordHash: this.hashPassword('demo123'),
       createdAt: now,
     };
@@ -128,6 +134,8 @@ export class PartnersService {
       email: 'promoter2@hibret.demo',
       phone: '+251 914 789 012',
       partnerType: 'E-commerce & Marketing',
+      approved: true,
+      commissionPercent: 15,
       passwordHash: this.hashPassword('demo123'),
       createdAt: now,
     };
@@ -226,6 +234,8 @@ export class PartnersService {
       email,
       phone: dto.phone.trim(),
       partnerType: dto.partnerType.trim(),
+      approved: false,
+      commissionPercent: 10,
       passwordHash: this.hashPassword(dto.password),
       createdAt: new Date().toISOString(),
     };
@@ -422,7 +432,12 @@ export class PartnersService {
 
   private toProfile(stored: StoredPartner): PartnerProfile {
     const { passwordHash: _ignored, ...profile } = stored;
-    return profile;
+    return {
+      ...profile,
+      approved: Boolean(stored.approved),
+      commissionPercent: stored.commissionPercent ?? 10,
+      referralCode: this.referralCodeFor(stored),
+    };
   }
 
   private hashPassword(password: string): string {
@@ -592,7 +607,7 @@ export class PartnersService {
 
     return {
       referralCode: this.referralCodeFor(partner),
-      defaultCommissionPercent: 10,
+      defaultCommissionPercent: partner.commissionPercent ?? 10,
       summary: {
         totalReferred: items.length,
         activeDeals,
@@ -607,7 +622,7 @@ export class PartnersService {
   createPartnerReferral(partner: PartnerProfile, dto: CreateReferralDto) {
     const now = new Date().toISOString();
     const dealAmount = Number(dto.estimatedDealAmount) || 0;
-    const commissionPercent = 10;
+    const commissionPercent = partner.commissionPercent ?? 10;
     const commissionAmount = Math.round((dealAmount * commissionPercent) / 100);
 
     const referral: PartnerReferral = {
@@ -659,5 +674,30 @@ export class PartnersService {
     }
     referral.updatedAt = new Date().toISOString();
     return referral;
+  }
+
+  listAllPartnerAccounts(): PartnerProfile[] {
+    return Array.from(this.partners.values())
+      .map((stored) => this.toProfile(stored))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  approvePartnerAccount(id: string, dto: ApprovePartnerAccountDto): PartnerProfile {
+    const stored = Array.from(this.partners.values()).find(
+      (item) => item.id === id,
+    );
+    if (!stored) {
+      throw new NotFoundException('Partner account not found.');
+    }
+    if (dto.approved !== undefined) {
+      stored.approved = dto.approved;
+    }
+    if (dto.commissionPercent !== undefined) {
+      stored.commissionPercent = Math.max(
+        0,
+        Math.min(50, Number(dto.commissionPercent)),
+      );
+    }
+    return this.toProfile(stored);
   }
 }

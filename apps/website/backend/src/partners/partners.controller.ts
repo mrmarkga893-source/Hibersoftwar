@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { InternalKeyGuard } from '../content/content.controller';
 import {
+  ApprovePartnerAccountDto,
   CreateProposalDto,
   CreateReferralDto,
   PartnerSignInDto,
@@ -127,5 +128,20 @@ export class PartnersController {
   @UseGuards(InternalKeyGuard)
   updateReferral(@Param('id') id: string, @Body() dto: UpdateReferralDto) {
     return this.partners.updateReferral(id, dto);
+  }
+
+  @Get('internal/partners/accounts')
+  @UseGuards(InternalKeyGuard)
+  listAllPartnerAccounts() {
+    return this.partners.listAllPartnerAccounts();
+  }
+
+  @Post('internal/partners/accounts/:id/approve')
+  @UseGuards(InternalKeyGuard)
+  approvePartnerAccount(
+    @Param('id') id: string,
+    @Body() dto: ApprovePartnerAccountDto,
+  ) {
+    return this.partners.approvePartnerAccount(id, dto);
   }
 }

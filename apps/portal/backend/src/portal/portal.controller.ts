@@ -22,6 +22,7 @@ import {
   AddPartnerDto,
   AddProjectDto,
   AddTeamDto,
+  ApprovePartnerAccountDto,
   LoginDto,
   MoveProjectDto,
   PublishTextDto,
@@ -246,6 +247,20 @@ export class PortalController {
     @Body() dto: UpdatePartnerReferralDto,
   ) {
     return this.portal.updatePartnerReferral(authorization, id, dto);
+  }
+
+  @Get('site/partner-accounts')
+  getPartnerAccounts(@Headers('authorization') authorization?: string) {
+    return this.portal.getPartnerAccounts(authorization);
+  }
+
+  @Post('site/partner-accounts/:id/approve')
+  approvePartnerAccount(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() dto: ApprovePartnerAccountDto,
+  ) {
+    return this.portal.approvePartnerAccount(authorization, id, dto);
   }
 
   @Post('site/news')

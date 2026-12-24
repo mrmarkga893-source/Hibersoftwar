@@ -270,6 +270,28 @@ export const portalApi = {
   ) {
     return call('POST', `/site/partner-referrals/${id}/update`, payload);
   },
+  partnerAccounts() {
+    return call<
+      Array<{
+        id: string;
+        organizationName: string;
+        contactName: string;
+        email: string;
+        phone: string;
+        partnerType: string;
+        approved?: boolean;
+        commissionPercent?: number;
+        referralCode?: string;
+        createdAt: string;
+      }>
+    >('GET', '/site/partner-accounts');
+  },
+  approvePartnerAccount(
+    id: string,
+    payload: { approved?: boolean; commissionPercent?: number },
+  ) {
+    return call('POST', `/site/partner-accounts/${id}/approve`, payload);
+  },
   addNews(payload: {
     title: string;
     category: string;

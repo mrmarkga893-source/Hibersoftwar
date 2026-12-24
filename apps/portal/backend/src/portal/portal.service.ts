@@ -36,6 +36,7 @@ import {
   AddPartnerDto,
   AddProjectDto,
   AddTeamDto,
+  ApprovePartnerAccountDto,
   LoginDto,
   MoveProjectDto,
   PublishTextDto,
@@ -601,6 +602,28 @@ export class PortalService implements OnModuleInit {
     this.assert(user, 'prt');
     const updated = await this.websiteSync.updatePartnerReferral(id, dto);
     this.log('prt', `Partner referral commission updated`);
+    void this.save();
+    return updated;
+  }
+
+  getPartnerAccounts(authorization: string | undefined) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    return this.websiteSync.fetchPartnerAccounts();
+  }
+
+  async approvePartnerAccount(
+    authorization: string | undefined,
+    id: string,
+    dto: ApprovePartnerAccountDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    const updated = await this.websiteSync.approvePartnerAccount(id, dto);
+    this.log(
+      'prt',
+      `Partner account ${dto.approved ? 'approved' : 'updated'} (${dto.commissionPercent ?? 10}% commission)`,
+    );
     void this.save();
     return updated;
   }
