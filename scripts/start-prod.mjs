@@ -108,21 +108,32 @@ function forwardWithRetry(req, res, targetPort, bodyBuffer, attempt = 0) {
   );
 
   proxyReq.on('error', (err) => {
-    if (err.code === 'ECONNREFUSED' && attempt < 5 && !res.writableEnded) {
+    if (err.code === 'ECONNREFUSED' && attempt < 15 && !res.writableEnded) {
       setTimeout(
         () => forwardWithRetry(req, res, targetPort, bodyBuffer, attempt + 1),
-        400,
+        500,
       ).unref();
       return;
     }
+    const wantsHtml = (req.headers.accept || '').includes('text/html');
     if (!res.headersSent) {
       res.writeHead(503, {
-        'Content-Type': 'application/json',
+        'Content-Type': wantsHtml ? 'text/html; charset=utf-8' : 'application/json',
         'Retry-After': '2',
       });
     }
     if (!res.writableEnded) {
-      res.end(JSON.stringify({ message: 'Service warming up, please retry.' }));
+      if (wantsHtml) {
+        res.end(
+          `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>Hibret Starting...</title></head><body style="font-family:sans-serif;display:grid;place-items:center;min-height:100vh;background:#f4f7fc;color:#0e1a30"><div style="text-align:center"><h2>Hibret Software Solutions</h2><p>Starting service (port ${targetPort})... refreshing automatically.</p></div></body></html>`,
+        );
+      } else {
+        res.end(
+          JSON.stringify({
+            message: `Service on port ${targetPort} warming up, please retry.`,
+          }),
+        );
+      }
     }
   });
 
