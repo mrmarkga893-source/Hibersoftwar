@@ -9,6 +9,7 @@ import type {
   NavLinkItem,
   NewsItem,
   PartnerItem,
+  PersonalNote,
   Pipeline,
   PipelineKind,
   PortalData,
@@ -507,6 +508,127 @@ export function createSeedData(): PortalData {
     { id: 5, number: 'INV-105', customer: 'Tana Shop Chain', description: 'Online store, final part', amount: 210000, due: '2027-01-10', paid: false },
   ];
 
+  const notebook: PersonalNote[] = [
+    {
+      id: 'seed-meq-1',
+      ownerEmail: 'mequannt@hibretcore.demo',
+      ownerName: 'Mequannt Gashew',
+      title: 'Daily Operations & Client Follow-Up',
+      content:
+        'Review today’s active builds, follow up with Tana Shop Chain on UAT, and confirm Selam Primary School schedule.',
+      planType: 'Daily',
+      targetDate: '2026-12-24',
+      priority: 'High',
+      color: 'blue',
+      tasks: [
+        { label: 'Morning standup & task check with Tibebu', done: true },
+        { label: 'Follow up with Tana Shop Chain on delivery module', done: false },
+        { label: 'Review incoming partner proposals & chat', done: false },
+      ],
+      pinned: true,
+      createdAt: '2026-12-24T08:00:00.000Z',
+      updatedAt: '2026-12-24T08:00:00.000Z',
+    },
+    {
+      id: 'seed-meq-2',
+      ownerEmail: 'mequannt@hibretcore.demo',
+      ownerName: 'Mequannt Gashew',
+      title: 'Weekly Team Delivery & Training Plan',
+      content:
+        'Weekly roadmap across client projects, Hope Bridge AI training prep, and Supabase live deployment verification.',
+      planType: 'Weekly',
+      targetDate: '2026-12-28',
+      priority: 'Normal',
+      color: 'emerald',
+      tasks: [
+        { label: 'Finalize AI training slides for Hope Bridge NGO', done: true },
+        { label: 'Test full production backup & database health', done: true },
+        { label: 'Send weekly progress sheet to 2 active clients', done: false },
+      ],
+      pinned: false,
+      createdAt: '2026-12-24T08:10:00.000Z',
+      updatedAt: '2026-12-24T08:10:00.000Z',
+    },
+    {
+      id: 'seed-meq-3',
+      ownerEmail: 'mequannt@hibretcore.demo',
+      ownerName: 'Mequannt Gashew',
+      title: 'Idea: Retail + Cargo + E-Commerce Bundle',
+      content:
+        'Package our Inventory, Cargo Tracking, and Online Storefront as a unified B2B growth suite for Ethiopian retail chains.',
+      planType: 'Idea / Memo',
+      targetDate: '2026-12-30',
+      priority: 'Normal',
+      color: 'purple',
+      tasks: [
+        { label: 'Draft 1-page pricing & integration checklist', done: false },
+        { label: 'Prepare 3-minute live demo walkthrough', done: false },
+      ],
+      pinned: false,
+      createdAt: '2026-12-24T08:20:00.000Z',
+      updatedAt: '2026-12-24T08:20:00.000Z',
+    },
+    {
+      id: 'seed-tib-1',
+      ownerEmail: 'tibebu@hibretcore.demo',
+      ownerName: 'Tibebu Tefer',
+      title: 'Daily Engineering & Architecture Focus',
+      content:
+        'Verify API performance, Supabase Postgres pooler stability, and review frontend UI polish.',
+      planType: 'Daily',
+      targetDate: '2026-12-24',
+      priority: 'High',
+      color: 'blue',
+      tasks: [
+        { label: 'Check backend /api/health & Supabase connection', done: true },
+        { label: 'Review new customer requirements & design specs', done: false },
+        { label: 'Deploy latest portal & website updates', done: false },
+      ],
+      pinned: true,
+      createdAt: '2026-12-24T08:00:00.000Z',
+      updatedAt: '2026-12-24T08:00:00.000Z',
+    },
+    {
+      id: 'seed-tib-2',
+      ownerEmail: 'tibebu@hibretcore.demo',
+      ownerName: 'Tibebu Tefer',
+      title: 'Weekly Engineering & Partner Integrations',
+      content:
+        'Coordinate sprint milestones, partner API onboarding, and automated testing across modules.',
+      planType: 'Weekly',
+      targetDate: '2026-12-28',
+      priority: 'Normal',
+      color: 'emerald',
+      tasks: [
+        { label: 'Sync with Mequannt on weekly client priorities', done: true },
+        { label: 'Finalize payment gateway webhook verification', done: false },
+        { label: 'Onboard new intern on Next.js & NestJS standards', done: false },
+      ],
+      pinned: false,
+      createdAt: '2026-12-24T08:10:00.000Z',
+      updatedAt: '2026-12-24T08:10:00.000Z',
+    },
+    {
+      id: 'seed-tib-3',
+      ownerEmail: 'tibebu@hibretcore.demo',
+      ownerName: 'Tibebu Tefer',
+      title: 'Idea: AI Document Analyzer v2 for Partners',
+      content:
+        'Enhance partner onboarding with automatic technical scope estimation and timeline generation from uploaded PDFs.',
+      planType: 'Idea / Memo',
+      targetDate: '2026-12-30',
+      priority: 'Normal',
+      color: 'amber',
+      tasks: [
+        { label: 'Collect sample partner PDFs for accuracy testing', done: true },
+        { label: 'Add cost-range estimator template', done: false },
+      ],
+      pinned: false,
+      createdAt: '2026-12-24T08:20:00.000Z',
+      updatedAt: '2026-12-24T08:20:00.000Z',
+    },
+  ];
+
   return {
     team,
     pipelines,
@@ -522,6 +644,7 @@ export function createSeedData(): PortalData {
     customers,
     projects,
     invoices,
+    notebook,
     counters: { pipeline: 0, project: 4, invoice: 5 },
   };
 }

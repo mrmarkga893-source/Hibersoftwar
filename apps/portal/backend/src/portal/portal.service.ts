@@ -79,6 +79,10 @@ export class PortalService implements OnModuleInit {
       );
       if (rows[0]?.data) {
         this.data = rows[0].data;
+        if (!this.data.notebook || this.data.notebook.length === 0) {
+          this.data.notebook = createSeedData().notebook ?? [];
+          await this.writeState(this.data);
+        }
       } else {
         await this.writeState(this.data);
       }

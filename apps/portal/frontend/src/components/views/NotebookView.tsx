@@ -135,11 +135,75 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     (n) => n.planType === 'Daily' && n.targetDate === today,
   ).length;
   const weeklyCount = notes.filter((n) => n.planType === 'Weekly').length;
-  const openTasks = notes.reduce(
-    (sum, n) => sum + n.tasks.filter((t) => !t.done).length,
+  const totalTasks = notes.reduce((sum, n) => sum + n.tasks.length, 0);
+  const doneTasks = notes.reduce(
+    (sum, n) => sum + n.tasks.filter((t) => t.done).length,
     0,
   );
+  const overallProgress =
+    totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
   const pinnedCount = notes.filter((n) => n.pinned).length;
+
+  const loadStarterExamples = () => {
+    const samples: Array<{
+      title: string;
+      content: string;
+      planType: PlanType;
+      priority: PriorityType;
+      color: ColorType;
+      pinned: boolean;
+      tasks: PersonalNoteTask[];
+    }> = [
+      {
+        title: 'Daily Focus & Client Follow-Up',
+        content: 'Key priorities for today across projects and customer calls.',
+        planType: 'Daily',
+        priority: 'High',
+        color: 'blue',
+        pinned: true,
+        tasks: [
+          { label: 'Review active projects & deadlines', done: true },
+          { label: 'Follow up with client on requirements', done: false },
+          { label: 'Check portal notifications & partner chat', done: false },
+        ],
+      },
+      {
+        title: 'Weekly Team Activity & Delivery Plan',
+        content: 'Weekly milestones for software delivery and training.',
+        planType: 'Weekly',
+        priority: 'Normal',
+        color: 'emerald',
+        pinned: false,
+        tasks: [
+          { label: 'Monday team alignment & task assignment', done: true },
+          { label: 'Wednesday mid-week testing & review', done: false },
+          { label: 'Friday client demo & invoice follow-up', done: false },
+        ],
+      },
+      {
+        title: 'Idea: Connected Business Suite Demo',
+        content: 'Showcase Inventory + Cargo + E-commerce working together.',
+        planType: 'Idea / Memo',
+        priority: 'Normal',
+        color: 'purple',
+        pinned: false,
+        tasks: [
+          { label: 'Prepare 3-minute live demo flow', done: false },
+          { label: 'Share proposal sheet with 2 prospects', done: false },
+        ],
+      },
+    ];
+    void run(async () => {
+      let latest = state;
+      for (const s of samples) {
+        latest = await portalApi.addPersonalNote({
+          ...s,
+          targetDate: today,
+        });
+      }
+      return latest;
+    }, 'Added 3 example plans to your notebook');
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -168,6 +232,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     const nextTasks = note.tasks.map((t, i) =>
       i === taskIdx ? { ...t, done: !t.done } : t,
     );
+    const doneNow = nextTasks.filter((t) => t.done).length;
+    const allDone = nextTasks.length > 0 && doneNow === nextTasks.length;
     void run(
       () =>
         portalApi.updatePersonalNote(note.id, {
@@ -180,7 +246,9 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           tasks: nextTasks,
           pinned: note.pinned,
         }),
-      'Task updated',
+      allDone
+        ? `Goal achieved! "${note.title}" is 100% completed`
+        : `Progress updated (${doneNow}/${nextTasks.length} done)`,
     );
   };
 
@@ -223,6 +291,14 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={loadStarterExamples}
+            disabled={busy}
+            className={buttonClass('outline')}
+          >
+            + Add 3 Example Ideas
+          </button>
+          <button
+            type="button"
             onClick={() => openNew('Daily')}
             disabled={busy}
             className={buttonClass('primary')}
@@ -252,12 +328,23 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </b>
         </div>
         <div className="rounded-[14px] border border-line bg-white p-4">
-          <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
-            Open Action Tasks
-          </span>
-          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-amber-600">
-            {openTasks}
+          <div className="flex items-center justify-between">
+            <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
+              Achievement Progress
+            </span>
+            <span className="text-[0.76rem] font-extrabold text-emerald-700">
+              {doneTasks}/{totalTasks}
+            </span>
+          </div>
+          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-emerald-600">
+            {overallProgress}%
           </b>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e6eaf3]">
+            <span
+              className="block h-full rounded-full bg-gradient-to-r from-[#2f5bff] to-emerald-500 transition-all duration-300"
+              style={{ width: `${overallProgress}%` }}
+            />
+          </div>
         </div>
         <div className="rounded-[14px] border border-line bg-white p-4">
           <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
@@ -386,12 +473,38 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
 
                   {note.tasks.length > 0 ? (
                     <div className="mt-3.5 rounded-xl border border-line bg-[#f8faff] p-3">
-                      <div className="mb-2 flex items-center justify-between text-[0.74rem] font-bold text-mute">
-                        <span>Action Checklist</span>
-                        <span>
-                          {doneCount}/{note.tasks.length} done
-                        </span>
-                      </div>
+                      {(() => {
+                        const pct = Math.round(
+                          (doneCount / note.tasks.length) * 100,
+                        );
+                        const achieved = pct === 100;
+                        return (
+                          <>
+                            <div className="mb-1.5 flex items-center justify-between text-[0.74rem] font-bold">
+                              <span className="text-mute">
+                                Progress ({doneCount}/{note.tasks.length})
+                              </span>
+                              <span
+                                className={
+                                  achieved
+                                    ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700'
+                                    : 'text-brand'
+                                }
+                              >
+                                {achieved ? '✓ Achieved 100%' : `${pct}%`}
+                              </span>
+                            </div>
+                            <div className="mb-2.5 h-2 overflow-hidden rounded-full bg-[#e6eaf3]">
+                              <span
+                                className={`block h-full rounded-full transition-all duration-300 ${
+                                  achieved ? 'bg-emerald-500' : 'bg-brand'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </>
+                        );
+                      })()}
                       <div className="grid gap-1.5">
                         {note.tasks.map((task, idx) => (
                           <label
