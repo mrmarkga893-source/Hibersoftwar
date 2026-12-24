@@ -159,7 +159,7 @@ export function WebsiteView({ state, busy, run, toast }: ViewProps) {
               <button
                 type="button"
                 className={buttonClass('primary')}
-                disabled={busy || value.trim() === '' || !dirty}
+                disabled={busy || value.trim() === ''}
                 onClick={() =>
                   void run(
                     () => portalApi.publishText(block.id, value),

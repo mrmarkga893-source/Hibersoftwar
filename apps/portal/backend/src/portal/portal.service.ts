@@ -81,6 +81,10 @@ export class PortalService implements OnModuleInit {
       } else {
         await this.writeState(this.data);
       }
+      // Ensure website backend stays synchronized on startup (with retries in case it boots slightly later)
+      void this.websiteSync.sync(this.data);
+      setTimeout(() => void this.websiteSync.sync(this.data), 3000).unref();
+      setTimeout(() => void this.websiteSync.sync(this.data), 8000).unref();
     } catch (error) {
       this.logger.error(
         `Could not load portal data. Using demo data. ${
