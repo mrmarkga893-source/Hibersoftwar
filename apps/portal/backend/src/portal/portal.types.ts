@@ -7,6 +7,7 @@ export type Role =
 
 export type ViewKey =
   | 'dash'
+  | 'notes'
   | 'site'
   | 'prt'
   | 'news'
@@ -192,6 +193,27 @@ export interface Invoice {
   paid: boolean;
 }
 
+export interface PersonalNoteTask {
+  label: string;
+  done: boolean;
+}
+
+export interface PersonalNote {
+  id: string;
+  ownerEmail: string;
+  ownerName: string;
+  title: string;
+  content: string;
+  planType: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+  targetDate: string;
+  priority: 'Normal' | 'High' | 'Urgent';
+  color: 'blue' | 'amber' | 'emerald' | 'purple';
+  tasks: PersonalNoteTask[];
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PortalData {
   team: TeamMember[];
   pipelines: Record<PipelineKind, Pipeline>;
@@ -207,6 +229,7 @@ export interface PortalData {
   customers: Customer[];
   projects: Project[];
   invoices: Invoice[];
+  notebook?: PersonalNote[];
   counters: { pipeline: number; project: number; invoice: number };
 }
 
@@ -224,11 +247,11 @@ export interface PortalState {
 }
 
 export const ROLES: Record<Role, ViewKey[]> = {
-  Admin: ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
-  'Co-Founder': ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
-  'Sales Manager': ['dash', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
-  Trainer: ['dash', 'stu', 'prj'],
-  'Content Editor': ['dash', 'site', 'prt', 'news'],
+  Admin: ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Co-Founder': ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Sales Manager': ['dash', 'notes', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
+  Trainer: ['dash', 'notes', 'stu', 'prj'],
+  'Content Editor': ['dash', 'notes', 'site', 'prt', 'news'],
 };
 
 export const ROLE_NAMES = Object.keys(ROLES) as Role[];

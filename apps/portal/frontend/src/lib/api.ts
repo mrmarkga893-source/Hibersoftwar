@@ -398,4 +398,34 @@ export const portalApi = {
   remindInvoice(id: number) {
     return action(`/invoices/${id}/remind`);
   },
+  addPersonalNote(payload: {
+    title: string;
+    content?: string;
+    planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+    targetDate?: string;
+    priority?: 'Normal' | 'High' | 'Urgent';
+    color?: 'blue' | 'amber' | 'emerald' | 'purple';
+    tasks?: { label: string; done: boolean }[];
+    pinned?: boolean;
+  }) {
+    return action('/notebook', payload);
+  },
+  updatePersonalNote(
+    id: string,
+    payload: {
+      title: string;
+      content?: string;
+      planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+      targetDate?: string;
+      priority?: 'Normal' | 'High' | 'Urgent';
+      color?: 'blue' | 'amber' | 'emerald' | 'purple';
+      tasks?: { label: string; done: boolean }[];
+      pinned?: boolean;
+    },
+  ) {
+    return call<PortalState>('PATCH', `/notebook/${id}`, payload);
+  },
+  removePersonalNote(id: string) {
+    return action(`/notebook/${id}/remove`);
+  },
 };

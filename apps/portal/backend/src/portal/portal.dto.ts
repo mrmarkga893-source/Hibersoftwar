@@ -307,6 +307,55 @@ export class UpdateProjectDto {
   checklist?: ProjectChecklistItemDto[];
 }
 
+export class PersonalNoteTaskDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  label!: string;
+
+  @IsBoolean()
+  done!: boolean;
+}
+
+export class SavePersonalNoteDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  content?: string;
+
+  @IsOptional()
+  @IsIn(['Daily', 'Weekly', 'Team Activity', 'Idea / Memo'])
+  planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+
+  @IsOptional()
+  @Matches(DATE)
+  targetDate?: string;
+
+  @IsOptional()
+  @IsIn(['Normal', 'High', 'Urgent'])
+  priority?: 'Normal' | 'High' | 'Urgent';
+
+  @IsOptional()
+  @IsIn(['blue', 'amber', 'emerald', 'purple'])
+  color?: 'blue' | 'amber' | 'emerald' | 'purple';
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => PersonalNoteTaskDto)
+  tasks?: PersonalNoteTaskDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  pinned?: boolean;
+}
+
 export class MoveProjectDto {
   @IsIn([1, -1])
   direction!: 1 | -1;

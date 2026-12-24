@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  BookOpen,
   Building,
   Building2,
   Check,
@@ -37,6 +38,7 @@ import type { IconName } from '@/lib/portal';
 
 const ICONS: Record<IconName, LucideIcon> = {
   'layout-dashboard': LayoutDashboard,
+  'book-open': BookOpen,
   globe: Globe,
   users: Users,
   'graduation-cap': GraduationCap,

@@ -16,6 +16,7 @@ import { Icon } from './Icon';
 import { Login } from './Login';
 import { CustomersView } from './views/CustomersView';
 import { Dashboard } from './views/Dashboard';
+import { NotebookView } from './views/NotebookView';
 import { PartnersManageView } from './views/PartnersManageView';
 import { PaymentsView } from './views/PaymentsView';
 import { PipelineView } from './views/PipelineView';
@@ -703,6 +704,7 @@ export function PortalApp() {
           </header>
 
           {view === 'dash' ? <Dashboard {...viewProps} /> : null}
+          {view === 'notes' ? <NotebookView {...viewProps} /> : null}
           {view === 'site' ? <WebsiteView {...viewProps} /> : null}
           {view === 'prt' ? <PartnersManageView {...viewProps} /> : null}
           {view === 'news' ? <WhatsNewView {...viewProps} /> : null}

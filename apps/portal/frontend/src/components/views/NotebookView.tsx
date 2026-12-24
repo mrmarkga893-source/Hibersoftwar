@@ -1,0 +1,656 @@
+'use client';
+
+import { useMemo, useState, type FormEvent } from 'react';
+import { portalApi } from '@/lib/api';
+import { buttonClass } from '@/lib/ui';
+import type {
+  PersonalNote,
+  PersonalNoteTask,
+  ViewProps,
+} from '@/lib/types';
+import { Icon } from '../Icon';
+import { PortalModal } from '../PortalModal';
+
+type PlanType = PersonalNote['planType'];
+type PriorityType = PersonalNote['priority'];
+type ColorType = PersonalNote['color'];
+
+const PLAN_TYPES: PlanType[] = [
+  'Daily',
+  'Weekly',
+  'Team Activity',
+  'Idea / Memo',
+];
+
+const PRIORITIES: PriorityType[] = ['Normal', 'High', 'Urgent'];
+
+const COLOR_STYLES: Record<
+  ColorType,
+  { border: string; accent: string; badge: string; label: string }
+> = {
+  blue: {
+    border: 'border-blue-200',
+    accent: 'bg-[#2f5bff]',
+    badge: 'bg-blue-50 text-brand',
+    label: 'Hibret Blue',
+  },
+  emerald: {
+    border: 'border-emerald-200',
+    accent: 'bg-emerald-600',
+    badge: 'bg-emerald-50 text-emerald-700',
+    label: 'Emerald',
+  },
+  amber: {
+    border: 'border-amber-200',
+    accent: 'bg-amber-500',
+    badge: 'bg-amber-50 text-amber-800',
+    label: 'Amber',
+  },
+  purple: {
+    border: 'border-purple-200',
+    accent: 'bg-purple-600',
+    badge: 'bg-purple-50 text-purple-700',
+    label: 'Purple',
+  },
+};
+
+export function NotebookView({ state, today, busy, run }: ViewProps) {
+  const notes = state.data.notebook ?? [];
+  const { user } = state;
+
+  const [filterType, setFilterType] = useState<'All' | PlanType | 'Pinned'>(
+    'All',
+  );
+  const [query, setQuery] = useState('');
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<PersonalNote | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [planType, setPlanType] = useState<PlanType>('Daily');
+  const [targetDate, setTargetDate] = useState(today);
+  const [priority, setPriority] = useState<PriorityType>('Normal');
+  const [color, setColor] = useState<ColorType>('blue');
+  const [pinned, setPinned] = useState(false);
+  const [tasks, setTasks] = useState<PersonalNoteTask[]>([]);
+  const [newTask, setNewTask] = useState('');
+
+  const resetForm = () => {
+    setEditing(null);
+    setTitle('');
+    setContent('');
+    setPlanType('Daily');
+    setTargetDate(today);
+    setPriority('Normal');
+    setColor('blue');
+    setPinned(false);
+    setTasks([]);
+    setNewTask('');
+  };
+
+  const openNew = (presetType: PlanType = 'Daily') => {
+    resetForm();
+    setPlanType(presetType);
+    setModalOpen(true);
+  };
+
+  const openEdit = (note: PersonalNote) => {
+    setEditing(note);
+    setTitle(note.title);
+    setContent(note.content);
+    setPlanType(note.planType);
+    setTargetDate(note.targetDate || today);
+    setPriority(note.priority);
+    setColor(note.color);
+    setPinned(note.pinned);
+    setTasks(note.tasks.map((t) => ({ ...t })));
+    setNewTask('');
+    setModalOpen(true);
+  };
+
+  const visibleNotes = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return [...notes]
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned))
+      .filter((note) => {
+        if (filterType === 'Pinned' && !note.pinned) return false;
+        if (
+          filterType !== 'All' &&
+          filterType !== 'Pinned' &&
+          note.planType !== filterType
+        ) {
+          return false;
+        }
+        if (!q) return true;
+        return `${note.title} ${note.content} ${note.planType} ${note.targetDate} ${note.tasks
+          .map((t) => t.label)
+          .join(' ')}`
+          .toLowerCase()
+          .includes(q);
+      });
+  }, [notes, filterType, query]);
+
+  const dailyCount = notes.filter(
+    (n) => n.planType === 'Daily' && n.targetDate === today,
+  ).length;
+  const weeklyCount = notes.filter((n) => n.planType === 'Weekly').length;
+  const openTasks = notes.reduce(
+    (sum, n) => sum + n.tasks.filter((t) => !t.done).length,
+    0,
+  );
+  const pinnedCount = notes.filter((n) => n.pinned).length;
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    await run(async () => {
+      const payload = {
+        title: title.trim(),
+        content,
+        planType,
+        targetDate,
+        priority,
+        color,
+        tasks,
+        pinned,
+      };
+      if (editing) {
+        return portalApi.updatePersonalNote(editing.id, payload);
+      }
+      return portalApi.addPersonalNote(payload);
+    }, editing ? 'Notebook updated' : 'Note added to your private notebook');
+    setModalOpen(false);
+    resetForm();
+  };
+
+  const toggleTaskInline = (note: PersonalNote, taskIdx: number) => {
+    const nextTasks = note.tasks.map((t, i) =>
+      i === taskIdx ? { ...t, done: !t.done } : t,
+    );
+    void run(
+      () =>
+        portalApi.updatePersonalNote(note.id, {
+          title: note.title,
+          content: note.content,
+          planType: note.planType,
+          targetDate: note.targetDate,
+          priority: note.priority,
+          color: note.color,
+          tasks: nextTasks,
+          pinned: note.pinned,
+        }),
+      'Task updated',
+    );
+  };
+
+  const togglePinInline = (note: PersonalNote) => {
+    void run(
+      () =>
+        portalApi.updatePersonalNote(note.id, {
+          title: note.title,
+          content: note.content,
+          planType: note.planType,
+          targetDate: note.targetDate,
+          priority: note.priority,
+          color: note.color,
+          tasks: note.tasks,
+          pinned: !note.pinned,
+        }),
+      note.pinned ? 'Note unpinned' : 'Note pinned',
+    );
+  };
+
+  return (
+    <div className="grid gap-5">
+      {/* Header & Privacy Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[1.7rem] font-bold text-ink">
+              My Private Notebook
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[0.74rem] font-bold text-emerald-800">
+              <Icon name="shield-check" />
+              Private to {user.name} only
+            </span>
+          </div>
+          <p className="mt-0.5 text-mute">
+            Plan your daily &amp; weekly goals, team activities, and private
+            notes. Other team members cannot view or edit your notebook.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => openNew('Daily')}
+            disabled={busy}
+            className={buttonClass('primary')}
+          >
+            <Icon name="plus" />
+            New Note / Plan
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-[14px] border border-line bg-white p-4">
+          <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
+            Today&apos;s Plans ({today})
+          </span>
+          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-brand">
+            {dailyCount}
+          </b>
+        </div>
+        <div className="rounded-[14px] border border-line bg-white p-4">
+          <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
+            Weekly Plans
+          </span>
+          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-ink">
+            {weeklyCount}
+          </b>
+        </div>
+        <div className="rounded-[14px] border border-line bg-white p-4">
+          <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
+            Open Action Tasks
+          </span>
+          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-amber-600">
+            {openTasks}
+          </b>
+        </div>
+        <div className="rounded-[14px] border border-line bg-white p-4">
+          <span className="text-[0.74rem] font-bold uppercase tracking-wider text-mute">
+            Pinned Notes
+          </span>
+          <b className="mt-1 block font-display text-[1.55rem] font-extrabold text-emerald-600">
+            {pinnedCount}
+          </b>
+        </div>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white p-3.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(['All', ...PLAN_TYPES, 'Pinned'] as const).map((tab) => {
+            const active = filterType === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilterType(tab)}
+                className={`rounded-xl px-3 py-1.5 text-[0.82rem] font-bold transition ${
+                  active
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'bg-page text-mute hover:text-ink'
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative min-w-[220px] flex-1 max-w-[320px]">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute">
+            <Icon name="search" />
+          </span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search your private notes..."
+            className="w-full rounded-xl border border-line bg-page py-2 pl-9 pr-3 text-[0.85rem] font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Notes Grid */}
+      {visibleNotes.length === 0 ? (
+        <div className="rounded-[18px] border border-dashed border-line bg-white px-6 py-12 text-center">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-tint text-brand">
+            <Icon name="book-open" />
+          </div>
+          <h3 className="mt-3 font-display text-[1.1rem] font-bold text-ink">
+            Your private notebook is ready
+          </h3>
+          <p className="mx-auto mt-1 max-w-[44ch] text-[0.88rem] text-mute">
+            Record your daily plan, weekly targets, or team coordination notes.
+            Only <b>{user.email}</b> can see these entries.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => openNew('Daily')}
+              className={buttonClass('primary')}
+            >
+              <Icon name="plus" />
+              Add Daily Plan
+            </button>
+            <button
+              type="button"
+              onClick={() => openNew('Weekly')}
+              className={buttonClass('outline')}
+            >
+              + Add Weekly Plan
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visibleNotes.map((note) => {
+            const theme = COLOR_STYLES[note.color] ?? COLOR_STYLES.blue;
+            const doneCount = note.tasks.filter((t) => t.done).length;
+            return (
+              <article
+                key={note.id}
+                className={`relative flex flex-col justify-between overflow-hidden rounded-[18px] border ${theme.border} bg-white p-5 shadow-[0_6px_20px_rgba(14,26,48,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(14,26,48,0.08)]`}
+              >
+                <span className={`absolute inset-x-0 top-0 h-1 ${theme.accent}`} />
+
+                <div>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[0.72rem] font-extrabold ${theme.badge}`}
+                      >
+                        {note.planType}
+                      </span>
+                      {note.priority !== 'Normal' ? (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[0.7rem] font-extrabold ${
+                            note.priority === 'Urgent'
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          {note.priority}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-[0.76rem] font-semibold text-mute">
+                      {note.targetDate}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-[1.06rem] font-bold text-ink">
+                    {note.pinned ? '📌 ' : ''}
+                    {note.title}
+                  </h3>
+
+                  {note.content ? (
+                    <p className="mt-2 whitespace-pre-wrap text-[0.86rem] leading-relaxed text-mute">
+                      {note.content}
+                    </p>
+                  ) : null}
+
+                  {note.tasks.length > 0 ? (
+                    <div className="mt-3.5 rounded-xl border border-line bg-[#f8faff] p-3">
+                      <div className="mb-2 flex items-center justify-between text-[0.74rem] font-bold text-mute">
+                        <span>Action Checklist</span>
+                        <span>
+                          {doneCount}/{note.tasks.length} done
+                        </span>
+                      </div>
+                      <div className="grid gap-1.5">
+                        {note.tasks.map((task, idx) => (
+                          <label
+                            key={`${task.label}-${idx}`}
+                            className="flex cursor-pointer items-start gap-2 text-[0.83rem]"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={task.done}
+                              disabled={busy}
+                              onChange={() => toggleTaskInline(note, idx)}
+                              className="mt-0.5 size-4 flex-none accent-brand"
+                            />
+                            <span
+                              className={
+                                task.done
+                                  ? 'text-mute line-through'
+                                  : 'font-medium text-ink'
+                              }
+                            >
+                              {task.label}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => togglePinInline(note)}
+                    className="rounded-lg border border-line bg-page px-2.5 py-1 text-[0.76rem] font-bold text-mute transition hover:border-brand hover:text-brand"
+                  >
+                    {note.pinned ? 'Unpin' : 'Pin'}
+                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(note)}
+                      className={buttonClass('outline', { small: true })}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => portalApi.removePersonalNote(note.id),
+                          'Note removed',
+                        )
+                      }
+                      className={buttonClass('danger', { small: true })}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add / Edit Note Modal */}
+      <PortalModal
+        open={modalOpen}
+        title={editing ? 'Edit Private Note' : 'New Private Note / Activity Plan'}
+        subtitle={`Private to ${user.name} (${user.email}) — invisible to other users.`}
+        onClose={() => setModalOpen(false)}
+      >
+        <form className="grid gap-4" onSubmit={(e) => void submit(e)}>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="nb-title" className="block text-[0.82rem] font-bold">
+                Title *
+              </label>
+              <input
+                id="nb-title"
+                required
+                placeholder="e.g. Weekly Engineering & Client Follow-Up Plan"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="nb-type" className="block text-[0.82rem] font-bold">
+                Plan Type
+              </label>
+              <select
+                id="nb-type"
+                value={planType}
+                onChange={(e) => setPlanType(e.target.value as PlanType)}
+              >
+                {PLAN_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="nb-date" className="block text-[0.82rem] font-bold">
+                Target Date
+              </label>
+              <input
+                id="nb-date"
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="nb-prio" className="block text-[0.82rem] font-bold">
+                Priority
+              </label>
+              <select
+                id="nb-prio"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as PriorityType)}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="nb-color" className="block text-[0.82rem] font-bold">
+                Card Accent Color
+              </label>
+              <select
+                id="nb-color"
+                value={color}
+                onChange={(e) => setColor(e.target.value as ColorType)}
+              >
+                {(Object.keys(COLOR_STYLES) as ColorType[]).map((c) => (
+                  <option key={c} value={c}>
+                    {COLOR_STYLES[c].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="nb-body" className="block text-[0.82rem] font-bold">
+              Notes &amp; Activity Details
+            </label>
+            <textarea
+              id="nb-body"
+              rows={4}
+              placeholder="Write your private daily schedule, weekly goals, meeting notes, or team coordination reminders..."
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-[110px] w-full resize-y rounded-xl border border-line p-3 text-[0.88rem]"
+            />
+          </div>
+
+          {/* Interactive Tasks inside Note */}
+          <div className="rounded-xl border border-line bg-[#f8faff] p-3.5">
+            <label className="mb-2 block text-[0.82rem] font-bold text-ink">
+              Action Tasks / Checklist
+            </label>
+            <div className="grid gap-1.5">
+              {tasks.map((task, idx) => (
+                <div
+                  key={`${task.label}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-1.5"
+                >
+                  <label className="flex flex-1 cursor-pointer items-center gap-2 text-[0.84rem]">
+                    <input
+                      type="checkbox"
+                      checked={task.done}
+                      onChange={() =>
+                        setTasks((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, done: !item.done } : item,
+                          ),
+                        )
+                      }
+                      className="size-4 accent-brand"
+                    />
+                    <span className={task.done ? 'text-mute line-through' : ''}>
+                      {task.label}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTasks((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="text-[0.85rem] font-bold text-mute hover:text-bad"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2.5 flex gap-2">
+              <input
+                type="text"
+                value={newTask}
+                onChange={(e) => setNewTask(e.target.value)}
+                placeholder="Add a task (e.g. Call Tana Shop Chain at 2 PM)"
+                className="flex-1 rounded-xl border border-line bg-white px-3 py-1.5 text-[0.84rem]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const label = newTask.trim();
+                  if (!label) return;
+                  setTasks((prev) => [...prev, { label, done: false }]);
+                  setNewTask('');
+                }}
+                className={buttonClass('outline', { small: true })}
+              >
+                + Add Task
+              </button>
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-[0.85rem] font-bold text-ink">
+            <input
+              type="checkbox"
+              checked={pinned}
+              onChange={(e) => setPinned(e.target.checked)}
+              className="size-4 accent-brand"
+            />
+            Pin this note to the top of my notebook
+          </label>
+
+          <div className="flex justify-end gap-2 border-t border-line pt-3">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={buttonClass('outline')}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className={buttonClass('primary')}
+            >
+              <Icon name="plus" />
+              {editing ? 'Save Note' : 'Save to My Notebook'}
+            </button>
+          </div>
+        </form>
+      </PortalModal>
+    </div>
+  );
+}

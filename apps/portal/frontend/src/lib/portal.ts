@@ -24,6 +24,7 @@ export const DEMO_PASSWORD = 'demo123';
 
 export type IconName =
   | 'layout-dashboard'
+  | 'book-open'
   | 'globe'
   | 'users'
   | 'graduation-cap'
@@ -58,6 +59,7 @@ export type IconName =
 
 export const NAV: Record<ViewKey, { label: string; icon: IconName }> = {
   dash: { label: 'Dashboard', icon: 'layout-dashboard' },
+  notes: { label: 'My Notebook', icon: 'book-open' },
   site: { label: 'Manage Website', icon: 'globe' },
   prt: { label: 'Manage Partners', icon: 'handshake' },
   news: { label: "What's New", icon: 'bell' },

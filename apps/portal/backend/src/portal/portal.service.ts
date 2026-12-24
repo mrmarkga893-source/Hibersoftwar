@@ -39,6 +39,7 @@ import {
   LoginDto,
   MoveProjectDto,
   PublishTextDto,
+  SavePersonalNoteDto,
   UpdatePipelineDto,
   UpdateProjectDto,
 } from './portal.dto';
@@ -182,6 +183,10 @@ export class PortalService implements OnModuleInit {
   }
 
   private stateFor(user: TeamMember): PortalState {
+    const cloned = structuredClone(this.data);
+    cloned.notebook = (this.data.notebook ?? []).filter(
+      (entry) => entry.ownerEmail.toLowerCase() === user.email.toLowerCase(),
+    );
     return {
       user: {
         name: user.name,
@@ -190,7 +195,7 @@ export class PortalService implements OnModuleInit {
         email: user.email,
       },
       permissions: ROLES[user.role],
-      data: structuredClone(this.data),
+      data: cloned,
     };
   }
 
@@ -976,6 +981,77 @@ export class PortalService implements OnModuleInit {
     const overdue = !invoice.paid && invoice.due < this.today();
     if (!overdue) throw new BadRequestException('Only overdue invoices need a reminder.');
     this.log('pay', `Reminder prepared for ${invoice.customer} (${invoice.number})`);
+    return this.persist(user);
+  }
+
+  // Personal Private Notebook (strictly scoped to signed-in user's email)
+  addPersonalNote(authorization: string | undefined, dto: SavePersonalNoteDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'notes');
+    const now = new Date().toISOString();
+    const list = (this.data.notebook ??= []);
+    list.unshift({
+      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      ownerEmail: user.email.toLowerCase(),
+      ownerName: user.name,
+      title: dto.title.trim(),
+      content: dto.content?.trim() ?? '',
+      planType: dto.planType ?? 'Daily',
+      targetDate: dto.targetDate ?? this.today(),
+      priority: dto.priority ?? 'Normal',
+      color: dto.color ?? 'blue',
+      tasks: (dto.tasks ?? []).map((t) => ({
+        label: t.label.trim(),
+        done: Boolean(t.done),
+      })),
+      pinned: Boolean(dto.pinned),
+      createdAt: now,
+      updatedAt: now,
+    });
+    return this.persist(user);
+  }
+
+  updatePersonalNote(
+    authorization: string | undefined,
+    id: string,
+    dto: SavePersonalNoteDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'notes');
+    const entry = (this.data.notebook ?? []).find(
+      (item) =>
+        item.id === id &&
+        item.ownerEmail.toLowerCase() === user.email.toLowerCase(),
+    );
+    if (!entry) throw new NotFoundException('Notebook entry not found.');
+    entry.title = dto.title.trim();
+    if (dto.content !== undefined) entry.content = dto.content.trim();
+    if (dto.planType !== undefined) entry.planType = dto.planType;
+    if (dto.targetDate !== undefined) entry.targetDate = dto.targetDate;
+    if (dto.priority !== undefined) entry.priority = dto.priority;
+    if (dto.color !== undefined) entry.color = dto.color;
+    if (dto.tasks !== undefined) {
+      entry.tasks = dto.tasks.map((t) => ({
+        label: t.label.trim(),
+        done: Boolean(t.done),
+      }));
+    }
+    if (dto.pinned !== undefined) entry.pinned = dto.pinned;
+    entry.updatedAt = new Date().toISOString();
+    return this.persist(user);
+  }
+
+  removePersonalNote(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'notes');
+    const list = this.data.notebook ?? [];
+    const index = list.findIndex(
+      (item) =>
+        item.id === id &&
+        item.ownerEmail.toLowerCase() === user.email.toLowerCase(),
+    );
+    if (index < 0) throw new NotFoundException('Notebook entry not found.');
+    list.splice(index, 1);
     return this.persist(user);
   }
 }

@@ -26,6 +26,7 @@ import {
   MoveProjectDto,
   PublishTextDto,
   ReviewPartnerProposalDto,
+  SavePersonalNoteDto,
   SendPartnerChatDto,
   UpdatePipelineDto,
   UpdateProjectDto,
@@ -427,5 +428,31 @@ export class PortalController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.portal.remindInvoice(authorization, id);
+  }
+
+  // Private Personal Notebook
+  @Post('notebook')
+  addPersonalNote(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() dto: SavePersonalNoteDto,
+  ) {
+    return this.portal.addPersonalNote(authorization, dto);
+  }
+
+  @Patch('notebook/:id')
+  updatePersonalNote(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() dto: SavePersonalNoteDto,
+  ) {
+    return this.portal.updatePersonalNote(authorization, id, dto);
+  }
+
+  @Post('notebook/:id/remove')
+  removePersonalNote(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+  ) {
+    return this.portal.removePersonalNote(authorization, id);
   }
 }
