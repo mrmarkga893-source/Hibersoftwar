@@ -15,10 +15,21 @@ export function Team() {
             .join('')
             .slice(0, 2)
             .toUpperCase();
+          const isMequannentWorku = live.name
+            .toLowerCase()
+            .includes('mequannent worku');
+          const isCoFounder =
+            isMequannentWorku ||
+            live.title.toLowerCase().includes('co-founder');
+          const rawRole = live.title || base?.role || 'Team Member';
+          const displayRole =
+            isMequannentWorku && !rawRole.toLowerCase().includes('co-founder')
+              ? `Co-Founder & ${rawRole}`
+              : rawRole;
           return {
             name: live.name,
-            founder: base?.founder ?? (live.title.toLowerCase().includes('co-founder') ? 'Co-Founder' : 'Team'),
-            role: live.title || base?.role || 'Team Member',
+            founder: base?.founder ?? (isCoFounder ? 'Co-Founder' : 'Team'),
+            role: displayRole,
             skills: base?.skills ?? (live.department ? [live.department] : []),
             text: live.bio || base?.text || '',
             image: live.photo || base?.image || '',

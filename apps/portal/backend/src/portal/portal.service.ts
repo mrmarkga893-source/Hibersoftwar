@@ -93,10 +93,23 @@ export class PortalService implements OnModuleInit {
             }
           }
         }
-        const mworku = this.data.team.find((t) => t.id === 't3');
-        if (mworku && mworku.reportsTo === 't1') {
-          mworku.reportsTo = undefined;
-          patched = true;
+        const mworku = this.data.team.find(
+          (t) =>
+            t.id === 't3' || t.name.toLowerCase().includes('mequannent worku'),
+        );
+        if (mworku) {
+          if (mworku.reportsTo === 't1') {
+            mworku.reportsTo = undefined;
+            patched = true;
+          }
+          if (mworku.role !== 'Co-Founder') {
+            mworku.role = 'Co-Founder';
+            patched = true;
+          }
+          if (!mworku.title.toLowerCase().includes('co-founder')) {
+            mworku.title = `Co-Founder & ${mworku.title}`;
+            patched = true;
+          }
         }
         if (patched) {
           await this.writeState(this.data);
