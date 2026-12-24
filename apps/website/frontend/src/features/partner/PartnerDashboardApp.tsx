@@ -11,6 +11,8 @@ import {
 } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import {
+  createPartnerReferral,
+  getPartnerReferrals,
   getPartnerWorkspace,
   partnerSignIn,
   partnerSignUp,
@@ -20,13 +22,20 @@ import {
   type PartnerProfile,
   type PartnerProposal,
   type PartnerProposalAttachment,
+  type PartnerReferralsResponse,
 } from '@/lib/api';
 
 const TOKEN_STORAGE_KEY = 'hibret_partner_token';
 const MAX_FILES = 6;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-type PartnerView = 'dash' | 'compose' | 'proposals' | 'chat' | 'files';
+type PartnerView =
+  | 'dash'
+  | 'compose'
+  | 'proposals'
+  | 'chat'
+  | 'files'
+  | 'promoter';
 
 const PARTNER_TYPES = [
   'Technology & Cloud',
@@ -124,6 +133,17 @@ export function PartnerDashboardApp({
   >({});
   const [sendingChatId, setSendingChatId] = useState<string | null>(null);
 
+  // Promoter & Commission state
+  const [referralsData, setReferralsData] =
+    useState<PartnerReferralsResponse | null>(null);
+  const [refCustomerName, setRefCustomerName] = useState('');
+  const [refCustomerPhone, setRefCustomerPhone] = useState('');
+  const [refCustomerEmail, setRefCustomerEmail] = useState('');
+  const [refSystem, setRefSystem] = useState('Different Inventory Systems');
+  const [refDealAmount, setRefDealAmount] = useState('');
+  const [refNotes, setRefNotes] = useState('');
+  const [savingReferral, setSavingReferral] = useState(false);
+
   useEffect(() => {
     const saved = window.localStorage.getItem(TOKEN_STORAGE_KEY);
     if (!saved) {
@@ -136,6 +156,7 @@ export function PartnerDashboardApp({
         setPartner(data.partner);
         setProposals(data.proposals);
         setStatus('in');
+        getPartnerReferrals(saved).then(setReferralsData).catch(() => {});
       })
       .catch(() => {
         window.localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -149,7 +170,8 @@ export function PartnerDashboardApp({
       getPartnerWorkspace(token)
         .then((data) => setProposals(data.proposals))
         .catch(() => {});
-    }, 6000);
+      getPartnerReferrals(token).then(setReferralsData).catch(() => {});
+    }, 8000);
     return () => window.clearInterval(timer);
   }, [status, token]);
 
@@ -643,6 +665,12 @@ export function PartnerDashboardApp({
       label: 'Shared Files',
       icon: 'Paperclip',
       badge: allFiles.length,
+    },
+    {
+      key: 'promoter',
+      label: 'Promoter & Commission',
+      icon: 'Sparkles',
+      badge: referralsData?.summary.totalReferred ?? 0,
     },
   ];
 
@@ -1720,6 +1748,283 @@ export function PartnerDashboardApp({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* VIEW 6: PROMOTER & COMMISSION */}
+        {view === 'promoter' && (
+          <div className="grid gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-line bg-white p-5">
+              <div>
+                <h1 className="text-[1.4rem] font-extrabold text-ink">
+                  Partner Promoter &amp; Commission Program
+                </h1>
+                <p className="text-[0.88rem] text-mute">
+                  Refer businesses to use Hibret systems and earn percentage
+                  commissions ({referralsData?.defaultCommissionPercent ?? 10}%
+                  default) on every closed deal.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-brand/30 bg-[#eef2ff] px-3.5 py-2">
+                <span className="text-[0.76rem] font-bold uppercase text-mute">
+                  Your Code:
+                </span>
+                <b className="font-mono text-[0.95rem] text-brand">
+                  {referralsData?.referralCode || 'HIB-PARTNER'}
+                </b>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!referralsData?.referralCode) return;
+                    void navigator.clipboard?.writeText(
+                      referralsData.referralCode,
+                    );
+                    showToast('Promoter code copied');
+                  }}
+                  className="rounded-lg bg-brand px-2.5 py-1 text-[0.74rem] font-bold text-white"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-[16px] border border-line bg-white p-4">
+                <span className="text-[0.74rem] font-bold uppercase text-mute">
+                  Referred Customers
+                </span>
+                <b className="mt-1 block text-[1.6rem] font-extrabold text-ink">
+                  {referralsData?.summary.totalReferred ?? 0}
+                </b>
+              </div>
+              <div className="rounded-[16px] border border-line bg-white p-4">
+                <span className="text-[0.74rem] font-bold uppercase text-mute">
+                  Active / Closed Deals
+                </span>
+                <b className="mt-1 block text-[1.6rem] font-extrabold text-brand">
+                  {referralsData?.summary.activeDeals ?? 0}
+                </b>
+              </div>
+              <div className="rounded-[16px] border border-line bg-white p-4">
+                <span className="text-[0.74rem] font-bold uppercase text-mute">
+                  Total Commission Earned
+                </span>
+                <b className="mt-1 block text-[1.45rem] font-extrabold text-[#078930]">
+                  {(
+                    referralsData?.summary.totalEarnedEtb ?? 0
+                  ).toLocaleString()}{' '}
+                  ETB
+                </b>
+              </div>
+              <div className="rounded-[16px] border border-line bg-white p-4">
+                <span className="text-[0.74rem] font-bold uppercase text-mute">
+                  Paid Out
+                </span>
+                <b className="mt-1 block text-[1.45rem] font-extrabold text-ink">
+                  {(referralsData?.summary.paidOutEtb ?? 0).toLocaleString()}{' '}
+                  ETB
+                </b>
+              </div>
+            </div>
+
+            {/* Refer Customer Form */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!token || !refCustomerName.trim() || !refCustomerPhone.trim())
+                  return;
+                setSavingReferral(true);
+                try {
+                  await createPartnerReferral(token, {
+                    customerName: refCustomerName.trim(),
+                    customerPhone: refCustomerPhone.trim(),
+                    customerEmail: refCustomerEmail.trim() || undefined,
+                    systemInterest: refSystem,
+                    estimatedDealAmount: Number(refDealAmount) || 0,
+                    notes: refNotes.trim() || undefined,
+                  });
+                  const updated = await getPartnerReferrals(token);
+                  setReferralsData(updated);
+                  setRefCustomerName('');
+                  setRefCustomerPhone('');
+                  setRefCustomerEmail('');
+                  setRefDealAmount('');
+                  setRefNotes('');
+                  showToast('Customer referral submitted! Commission tracked.');
+                } catch (err) {
+                  showToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Could not submit referral',
+                  );
+                } finally {
+                  setSavingReferral(false);
+                }
+              }}
+              className="grid gap-4 rounded-[20px] border border-line bg-white p-5"
+            >
+              <h2 className="text-[1.1rem] font-extrabold text-ink">
+                + Refer a Customer &amp; Earn Commission (%)
+              </h2>
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    Customer / Business Name *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. Abyssinia Mart"
+                    value={refCustomerName}
+                    onChange={(e) => setRefCustomerName(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    Customer Phone *
+                  </label>
+                  <input
+                    required
+                    placeholder="+251 9XX XXX XXX"
+                    value={refCustomerPhone}
+                    onChange={(e) => setRefCustomerPhone(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    Customer Email
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="owner@business.com"
+                    value={refCustomerEmail}
+                    onChange={(e) => setRefCustomerEmail(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    System Needed *
+                  </label>
+                  <select
+                    value={refSystem}
+                    onChange={(e) => setRefSystem(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  >
+                    <option>Different Inventory Systems</option>
+                    <option>Cargo Management System</option>
+                    <option>E-commerce Application</option>
+                    <option>Web Development</option>
+                    <option>Custom ERP &amp; Payment Integration</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    Estimated Deal Value (ETB)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="150000"
+                    value={refDealAmount}
+                    onChange={(e) => setRefDealAmount(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[0.8rem] font-bold text-ink">
+                    Notes
+                  </label>
+                  <input
+                    placeholder="Branch count, timeline, requirements..."
+                    value={refNotes}
+                    onChange={(e) => setRefNotes(e.target.value)}
+                    className="w-full rounded-xl border border-line px-3 py-2 text-[0.88rem]"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[0.82rem] font-semibold text-mute">
+                  Estimated Commission (
+                  {referralsData?.defaultCommissionPercent ?? 10}%):{' '}
+                  <b className="text-[#078930]">
+                    {Math.round(
+                      ((Number(refDealAmount) || 0) *
+                        (referralsData?.defaultCommissionPercent ?? 10)) /
+                        100,
+                    ).toLocaleString()}{' '}
+                    ETB
+                  </b>
+                </span>
+                <button
+                  type="submit"
+                  disabled={savingReferral}
+                  className="rounded-xl bg-brand px-5 py-2.5 text-[0.88rem] font-bold text-white shadow-xs transition hover:opacity-95 disabled:opacity-50"
+                >
+                  {savingReferral ? 'Submitting...' : 'Submit Customer Referral'}
+                </button>
+              </div>
+            </form>
+
+            {/* Referrals Table */}
+            <div className="overflow-hidden rounded-[20px] border border-line bg-white">
+              <div className="border-b border-line bg-[#f8faff] px-5 py-3.5">
+                <h3 className="text-[1rem] font-extrabold text-ink">
+                  My Referred Customers ({referralsData?.referrals.length ?? 0})
+                </h3>
+              </div>
+              {!referralsData || referralsData.referrals.length === 0 ? (
+                <p className="p-6 text-center text-[0.88rem] text-mute">
+                  No customers referred yet. Submit your first referral above to
+                  start earning commission!
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] border-collapse text-left text-[0.86rem]">
+                    <thead>
+                      <tr className="border-b border-line bg-[#f4f7fc] text-[0.74rem] font-extrabold uppercase text-mute">
+                        <th className="px-4 py-3">Customer</th>
+                        <th className="px-4 py-3">System</th>
+                        <th className="px-4 py-3">Deal Value</th>
+                        <th className="px-4 py-3">Commission %</th>
+                        <th className="px-4 py-3">Your Commission</th>
+                        <th className="px-4 py-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {referralsData.referrals.map((r) => (
+                        <tr key={r.id}>
+                          <td className="px-4 py-3">
+                            <b className="block text-ink">{r.customerName}</b>
+                            <span className="text-[0.76rem] text-mute">
+                              {r.customerPhone}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-ink">
+                            {r.systemInterest}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-ink">
+                            {r.dealAmount.toLocaleString()} ETB
+                          </td>
+                          <td className="px-4 py-3 font-bold text-brand">
+                            {r.commissionPercent}%
+                          </td>
+                          <td className="px-4 py-3 font-extrabold text-[#078930]">
+                            {r.commissionAmount.toLocaleString()} ETB
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="rounded-full bg-[#eef2ff] px-2.5 py-1 text-[0.75rem] font-bold text-brand">
+                              {r.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

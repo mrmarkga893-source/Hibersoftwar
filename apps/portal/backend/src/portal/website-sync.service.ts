@@ -131,4 +131,46 @@ export class WebsiteSyncService {
     }
     return response.json();
   }
+
+  async fetchPartnerReferrals(): Promise<unknown[]> {
+    try {
+      const response = await fetch(
+        `${this.websiteUrl()}/api/internal/partners/referrals`,
+        {
+          headers: { 'X-Internal-Key': this.internalKey() },
+          signal: AbortSignal.timeout(4000),
+        },
+      );
+      if (!response.ok) return [];
+      return (await response.json()) as unknown[];
+    } catch {
+      return [];
+    }
+  }
+
+  async updatePartnerReferral(
+    id: string,
+    payload: {
+      dealAmount?: number;
+      commissionPercent?: number;
+      status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+    },
+  ): Promise<unknown> {
+    const response = await fetch(
+      `${this.websiteUrl()}/api/internal/partners/referrals/${id}/update`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Key': this.internalKey(),
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Website API returned HTTP ${response.status}`);
+    }
+    return response.json();
+  }
 }

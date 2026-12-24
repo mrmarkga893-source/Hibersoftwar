@@ -35,6 +35,19 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
   const [proposals, setProposals] = useState<
     Awaited<ReturnType<typeof portalApi.getPartnerProposals>>
   >([]);
+  const [referrals, setReferrals] = useState<
+    Awaited<ReturnType<typeof portalApi.partnerReferrals>>
+  >([]);
+  const [refDrafts, setRefDrafts] = useState<
+    Record<
+      string,
+      {
+        dealAmount: string;
+        commissionPercent: string;
+        status: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+      }
+    >
+  >({});
   const [loadingProposals, setLoadingProposals] = useState(false);
   const [viewingProposalId, setViewingProposalId] = useState<string | null>(
     null,
@@ -65,8 +78,12 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
   const loadProposals = async () => {
     setLoadingProposals(true);
     try {
-      const list = await portalApi.getPartnerProposals();
+      const [list, refs] = await Promise.all([
+        portalApi.getPartnerProposals(),
+        portalApi.partnerReferrals().catch(() => []),
+      ]);
       setProposals(list);
+      setReferrals(refs);
     } catch {
       setProposals([]);
     } finally {
@@ -81,7 +98,11 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
         .getPartnerProposals()
         .then(setProposals)
         .catch(() => {});
-    }, 6000);
+      portalApi
+        .partnerReferrals()
+        .then(setReferrals)
+        .catch(() => {});
+    }, 8000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -1066,6 +1087,159 @@ export function PartnersManageView({ state, busy, run, toast }: ViewProps) {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Partner Promoter Referrals & Percentage Commissions */}
+      <div className={`${cardClass} mt-6 overflow-hidden !p-0`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-[#f8faff] px-5 py-3.5">
+          <div>
+            <h3 className="font-display text-[1.05rem] font-bold text-ink">
+              Partner Promoter Referrals &amp; Commissions ({referrals.length})
+            </h3>
+            <p className="text-[0.8rem] text-mute">
+              When a partner brings a customer, set the deal value, commission
+              percentage (%), and payout status.
+            </p>
+          </div>
+        </div>
+        {referrals.length === 0 ? (
+          <p className="p-6 text-center text-[0.86rem] text-mute">
+            No customer referrals submitted by partners yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[920px] border-collapse text-left text-[0.85rem]">
+              <thead>
+                <tr className="border-b border-line bg-[#f4f7fc] text-[0.74rem] font-extrabold uppercase tracking-wider text-mute">
+                  <th className="px-4 py-3">Promoter Partner</th>
+                  <th className="px-4 py-3">Referred Customer</th>
+                  <th className="px-4 py-3">System</th>
+                  <th className="px-4 py-3">Deal Value (ETB)</th>
+                  <th className="px-4 py-3">Commission %</th>
+                  <th className="px-4 py-3">Earned (ETB)</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Save</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {referrals.map((ref) => {
+                  const draft = refDrafts[ref.id] ?? {
+                    dealAmount: String(ref.dealAmount),
+                    commissionPercent: String(ref.commissionPercent),
+                    status: ref.status,
+                  };
+                  const previewCommission = Math.round(
+                    ((Number(draft.dealAmount) || 0) *
+                      (Number(draft.commissionPercent) || 0)) /
+                      100,
+                  );
+                  return (
+                    <tr key={ref.id} className="hover:bg-[#f8faff]">
+                      <td className="px-4 py-3">
+                        <b className="block text-ink">{ref.organizationName}</b>
+                        <span className="text-[0.74rem] font-bold text-brand">
+                          {ref.referralCode}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <b className="block text-ink">{ref.customerName}</b>
+                        <span className="text-[0.76rem] text-mute">
+                          {ref.customerPhone}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-ink">
+                        {ref.systemInterest}
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          min="0"
+                          value={draft.dealAmount}
+                          onChange={(e) =>
+                            setRefDrafts((prev) => ({
+                              ...prev,
+                              [ref.id]: { ...draft, dealAmount: e.target.value },
+                            }))
+                          }
+                          className="w-28 rounded-lg border border-line px-2 py-1 text-[0.82rem]"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          min="0"
+                          max="50"
+                          value={draft.commissionPercent}
+                          onChange={(e) =>
+                            setRefDrafts((prev) => ({
+                              ...prev,
+                              [ref.id]: {
+                                ...draft,
+                                commissionPercent: e.target.value,
+                              },
+                            }))
+                          }
+                          className="w-20 rounded-lg border border-line px-2 py-1 text-[0.82rem]"
+                        />
+                      </td>
+                      <td className="px-4 py-3 font-extrabold text-ok">
+                        {previewCommission.toLocaleString()} ETB
+                      </td>
+                      <td className="px-4 py-3">
+                        <select
+                          value={draft.status}
+                          onChange={(e) =>
+                            setRefDrafts((prev) => ({
+                              ...prev,
+                              [ref.id]: {
+                                ...draft,
+                                status: e.target.value as typeof draft.status,
+                              },
+                            }))
+                          }
+                          className="rounded-lg border border-line px-2 py-1 text-[0.82rem]"
+                        >
+                          <option value="Submitted">Submitted</option>
+                          <option value="Contacted">Contacted</option>
+                          <option value="Active Deal">Active Deal</option>
+                          <option value="Paid Out">Paid Out</option>
+                          <option value="Declined">Declined</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            try {
+                              await portalApi.updatePartnerReferral(ref.id, {
+                                dealAmount: Number(draft.dealAmount) || 0,
+                                commissionPercent:
+                                  Number(draft.commissionPercent) || 0,
+                                status: draft.status,
+                              });
+                              await loadProposals();
+                              toast('Commission updated');
+                            } catch (err) {
+                              toast(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Could not update referral',
+                              );
+                            }
+                          }}
+                          className={buttonClass('primary', { small: true })}
+                        >
+                          Save
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </>
   );

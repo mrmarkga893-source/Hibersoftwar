@@ -3,12 +3,14 @@ import {
   ArrayMaxSize,
   IsArray,
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -101,6 +103,55 @@ export class CreateProposalDto {
   attachments?: ProposalAttachmentDto[];
 }
 
+export class CreateReferralDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(160)
+  customerName!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  customerPhone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  customerEmail?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  systemInterest!: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  estimatedDealAmount?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
+}
+
+export class UpdateReferralDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  dealAmount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  commissionPercent?: number;
+
+  @IsOptional()
+  @IsIn(['Submitted', 'Contacted', 'Active Deal', 'Paid Out', 'Declined'])
+  status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+}
+
 export class ReviewProposalDto {
   @IsString()
   @IsNotEmpty()
@@ -152,4 +203,53 @@ export class ProposalMessageDto {
   @ValidateNested({ each: true })
   @Type(() => ProposalAttachmentDto)
   attachments?: ProposalAttachmentDto[];
+}
+
+export class CreateReferralDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(160)
+  customerName!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  customerPhone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  customerEmail?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  systemInterest!: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  estimatedDealAmount?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
+}
+
+export class UpdateReferralDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  dealAmount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  commissionPercent?: number;
+
+  @IsOptional()
+  @IsIn(['Submitted', 'Contacted', 'Active Deal', 'Paid Out', 'Declined'])
+  status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
 }

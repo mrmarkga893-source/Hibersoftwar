@@ -40,6 +40,7 @@ import {
   MoveProjectDto,
   PublishTextDto,
   SavePersonalNoteDto,
+  UpdatePartnerReferralDto,
   UpdatePipelineDto,
   UpdateProjectDto,
 } from './portal.dto';
@@ -583,6 +584,25 @@ export class PortalService implements OnModuleInit {
     const user = this.requireUser(authorization);
     this.assert(user, 'site');
     return this.websiteSync.fetchPartnerProposals();
+  }
+
+  getPartnerReferrals(authorization: string | undefined) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    return this.websiteSync.fetchPartnerReferrals();
+  }
+
+  async updatePartnerReferral(
+    authorization: string | undefined,
+    id: string,
+    dto: UpdatePartnerReferralDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    const updated = await this.websiteSync.updatePartnerReferral(id, dto);
+    this.log('prt', `Partner referral commission updated`);
+    void this.save();
+    return updated;
   }
 
   async reviewPartnerProposal(

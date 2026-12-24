@@ -28,6 +28,7 @@ import {
   ReviewPartnerProposalDto,
   SavePersonalNoteDto,
   SendPartnerChatDto,
+  UpdatePartnerReferralDto,
   UpdatePipelineDto,
   UpdateProjectDto,
 } from './portal.dto';
@@ -231,6 +232,20 @@ export class PortalController {
       body.text ?? '',
       body.attachments,
     );
+  }
+
+  @Get('site/partner-referrals')
+  getPartnerReferrals(@Headers('authorization') authorization?: string) {
+    return this.portal.getPartnerReferrals(authorization);
+  }
+
+  @Post('site/partner-referrals/:id/update')
+  updatePartnerReferral(
+    @Headers('authorization') authorization: string | undefined,
+    @Param('id') id: string,
+    @Body() dto: UpdatePartnerReferralDto,
+  ) {
+    return this.portal.updatePartnerReferral(authorization, id, dto);
   }
 
   @Post('site/news')

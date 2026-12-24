@@ -238,6 +238,38 @@ export const portalApi = {
       attachments,
     });
   },
+  partnerReferrals() {
+    return call<
+      Array<{
+        id: string;
+        partnerId: string;
+        partnerEmail: string;
+        organizationName: string;
+        referralCode: string;
+        customerName: string;
+        customerPhone: string;
+        customerEmail: string;
+        systemInterest: string;
+        notes: string;
+        dealAmount: number;
+        commissionPercent: number;
+        commissionAmount: number;
+        status: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+        createdAt: string;
+        updatedAt: string;
+      }>
+    >('GET', '/site/partner-referrals');
+  },
+  updatePartnerReferral(
+    id: string,
+    payload: {
+      dealAmount?: number;
+      commissionPercent?: number;
+      status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+    },
+  ) {
+    return call('POST', `/site/partner-referrals/${id}/update`, payload);
+  },
   addNews(payload: {
     title: string;
     category: string;

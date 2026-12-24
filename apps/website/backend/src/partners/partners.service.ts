@@ -13,9 +13,37 @@ import {
 } from 'node:crypto';
 import type {
   CreateProposalDto,
+  CreateReferralDto,
   PartnerSignInDto,
   PartnerSignUpDto,
+  UpdateReferralDto,
 } from './partners.dto';
+
+export type ReferralStatus =
+  | 'Submitted'
+  | 'Contacted'
+  | 'Active Deal'
+  | 'Paid Out'
+  | 'Declined';
+
+export interface PartnerReferral {
+  id: string;
+  partnerId: string;
+  partnerEmail: string;
+  organizationName: string;
+  referralCode: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  systemInterest: string;
+  notes: string;
+  dealAmount: number;
+  commissionPercent: number;
+  commissionAmount: number;
+  status: ReferralStatus;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface PartnerProfile {
   id: string;
@@ -71,6 +99,7 @@ export interface PartnerProposal {
 export class PartnersService {
   private readonly partners = new Map<string, StoredPartner>();
   private readonly proposals: PartnerProposal[] = [];
+  private readonly referrals: PartnerReferral[] = [];
   private readonly tokenSecret =
     process.env.PARTNER_AUTH_SECRET ??
     process.env.INTERNAL_API_KEY ??
@@ -429,5 +458,100 @@ export class PartnersService {
       return `For "${proposal.title}", Hibret recommends: ${rec}. We provide REST APIs, PostgreSQL schemas, and local payment gateway integrations.`;
     }
     return `Thanks for your message regarding "${proposal.title}" (${proposal.status}). Our AI Assistant logged your note and our engineering team (${proposal.category}) will follow up shortly. Feel free to attach PDFs or images anytime!`;
+  }
+
+  // ---------- Promoter / Commission Referrals ----------
+
+  private referralCodeFor(partner: PartnerProfile): string {
+    const prefix =
+      partner.organizationName
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .toUpperCase()
+        .slice(0, 4) || 'PART';
+    const suffix = partner.id.slice(0, 4).toUpperCase();
+    return `HIB-${prefix}-${suffix}`;
+  }
+
+  listPartnerReferrals(partner: PartnerProfile) {
+    const items = this.referrals.filter((r) => r.partnerId === partner.id);
+    const activeDeals = items.filter(
+      (r) => r.status === 'Active Deal' || r.status === 'Paid Out',
+    ).length;
+    const totalEarnedEtb = items
+      .filter((r) => r.status !== 'Declined')
+      .reduce((sum, r) => sum + r.commissionAmount, 0);
+    const paidOutEtb = items
+      .filter((r) => r.status === 'Paid Out')
+      .reduce((sum, r) => sum + r.commissionAmount, 0);
+
+    return {
+      referralCode: this.referralCodeFor(partner),
+      defaultCommissionPercent: 10,
+      summary: {
+        totalReferred: items.length,
+        activeDeals,
+        totalEarnedEtb,
+        paidOutEtb,
+        pendingCommissionEtb: Math.max(0, totalEarnedEtb - paidOutEtb),
+      },
+      referrals: items,
+    };
+  }
+
+  createPartnerReferral(partner: PartnerProfile, dto: CreateReferralDto) {
+    const now = new Date().toISOString();
+    const dealAmount = Number(dto.estimatedDealAmount) || 0;
+    const commissionPercent = 10;
+    const commissionAmount = Math.round((dealAmount * commissionPercent) / 100);
+
+    const referral: PartnerReferral = {
+      id: randomUUID(),
+      partnerId: partner.id,
+      partnerEmail: partner.email,
+      organizationName: partner.organizationName,
+      referralCode: this.referralCodeFor(partner),
+      customerName: dto.customerName.trim(),
+      customerPhone: dto.customerPhone.trim(),
+      customerEmail: dto.customerEmail?.trim() ?? '',
+      systemInterest: dto.systemInterest.trim(),
+      notes: dto.notes?.trim() ?? '',
+      dealAmount,
+      commissionPercent,
+      commissionAmount,
+      status: 'Submitted',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.referrals.unshift(referral);
+    return referral;
+  }
+
+  listAllReferrals() {
+    return this.referrals;
+  }
+
+  updateReferral(id: string, dto: UpdateReferralDto) {
+    const referral = this.referrals.find((r) => r.id === id);
+    if (!referral) {
+      throw new NotFoundException('Partner referral not found.');
+    }
+    if (dto.dealAmount !== undefined) {
+      referral.dealAmount = Math.max(0, Number(dto.dealAmount));
+    }
+    if (dto.commissionPercent !== undefined) {
+      referral.commissionPercent = Math.max(
+        0,
+        Math.min(50, Number(dto.commissionPercent)),
+      );
+    }
+    referral.commissionAmount = Math.round(
+      (referral.dealAmount * referral.commissionPercent) / 100,
+    );
+    if (dto.status !== undefined) {
+      referral.status = dto.status;
+    }
+    referral.updatedAt = new Date().toISOString();
+    return referral;
   }
 }

@@ -221,3 +221,65 @@ export function sendPartnerProposalMessage(
     body: JSON.stringify({ text, attachments }),
   });
 }
+
+export type ReferralStatus =
+  | 'Submitted'
+  | 'Contacted'
+  | 'Active Deal'
+  | 'Paid Out'
+  | 'Declined';
+
+export interface PartnerReferral {
+  id: string;
+  partnerId: string;
+  partnerEmail: string;
+  organizationName: string;
+  referralCode: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  systemInterest: string;
+  notes: string;
+  dealAmount: number;
+  commissionPercent: number;
+  commissionAmount: number;
+  status: ReferralStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PartnerReferralsResponse {
+  referralCode: string;
+  defaultCommissionPercent: number;
+  summary: {
+    totalReferred: number;
+    activeDeals: number;
+    totalEarnedEtb: number;
+    paidOutEtb: number;
+    pendingCommissionEtb: number;
+  };
+  referrals: PartnerReferral[];
+}
+
+export function getPartnerReferrals(
+  token: string,
+): Promise<PartnerReferralsResponse> {
+  return requestWithAuth('/api/partners/referrals', token, { method: 'GET' });
+}
+
+export function createPartnerReferral(
+  token: string,
+  payload: {
+    customerName: string;
+    customerPhone: string;
+    customerEmail?: string;
+    systemInterest: string;
+    estimatedDealAmount?: number;
+    notes?: string;
+  },
+): Promise<PartnerReferral> {
+  return requestWithAuth('/api/partners/referrals', token, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

@@ -11,11 +11,13 @@ import {
 import { InternalKeyGuard } from '../content/content.controller';
 import {
   CreateProposalDto,
+  CreateReferralDto,
   PartnerSignInDto,
   PartnerSignUpDto,
   ProposalMessageDto,
   ReviewProposalDto,
   UpdateProposalDto,
+  UpdateReferralDto,
 } from './partners.dto';
 import { PartnersService } from './partners.service';
 
@@ -98,5 +100,32 @@ export class PartnersController {
       dto.text ?? '',
       dto.attachments,
     );
+  }
+
+  @Get('partners/referrals')
+  listPartnerReferrals(@Headers('authorization') authorization?: string) {
+    const partner = this.partners.authenticate(authorization);
+    return this.partners.listPartnerReferrals(partner);
+  }
+
+  @Post('partners/referrals')
+  createPartnerReferral(
+    @Headers('authorization') authorization: string | undefined,
+    @Body() dto: CreateReferralDto,
+  ) {
+    const partner = this.partners.authenticate(authorization);
+    return this.partners.createPartnerReferral(partner, dto);
+  }
+
+  @Get('internal/partners/referrals')
+  @UseGuards(InternalKeyGuard)
+  listAllReferrals() {
+    return this.partners.listAllReferrals();
+  }
+
+  @Post('internal/partners/referrals/:id/update')
+  @UseGuards(InternalKeyGuard)
+  updateReferral(@Param('id') id: string, @Body() dto: UpdateReferralDto) {
+    return this.partners.updateReferral(id, dto);
   }
 }

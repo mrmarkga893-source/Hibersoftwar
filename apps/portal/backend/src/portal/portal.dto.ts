@@ -535,6 +535,22 @@ export class ReviewPartnerProposalDto {
   reviewNote?: string;
 }
 
+export class UpdatePartnerReferralDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  dealAmount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  commissionPercent?: number;
+
+  @IsOptional()
+  @IsIn(['Submitted', 'Contacted', 'Active Deal', 'Paid Out', 'Declined'])
+  status?: 'Submitted' | 'Contacted' | 'Active Deal' | 'Paid Out' | 'Declined';
+}
+
 export class ChatAttachmentDto {
   @IsString()
   @MinLength(1)
