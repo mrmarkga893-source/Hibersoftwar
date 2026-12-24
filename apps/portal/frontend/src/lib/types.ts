@@ -180,6 +180,10 @@ export interface Project {
   requirements?: string;
   designNotes?: string;
   techStack?: string;
+  deliveredDate?: string;
+  paymentMethod?: string;
+  onlineAgreementConfirmed?: boolean;
+  customerSignatureName?: string;
   checklist?: ProjectChecklistItem[];
 }
 

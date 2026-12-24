@@ -893,6 +893,10 @@ export class PortalService implements OnModuleInit {
       requirements: dto.requirements?.trim() ?? '',
       designNotes: dto.designNotes?.trim() ?? '',
       techStack: dto.techStack?.trim() ?? '',
+      deliveredDate: dto.deliveredDate?.trim() ?? '',
+      paymentMethod: dto.paymentMethod?.trim() || '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)',
+      onlineAgreementConfirmed: Boolean(dto.onlineAgreementConfirmed),
+      customerSignatureName: dto.customerSignatureName?.trim() ?? '',
       checklist: dto.checklist?.map((item) => ({
         label: item.label.trim(),
         checked: Boolean(item.checked),
@@ -940,6 +944,14 @@ export class PortalService implements OnModuleInit {
     if (dto.designNotes !== undefined)
       project.designNotes = dto.designNotes.trim();
     if (dto.techStack !== undefined) project.techStack = dto.techStack.trim();
+    if (dto.deliveredDate !== undefined)
+      project.deliveredDate = dto.deliveredDate.trim();
+    if (dto.paymentMethod !== undefined)
+      project.paymentMethod = dto.paymentMethod.trim();
+    if (dto.onlineAgreementConfirmed !== undefined)
+      project.onlineAgreementConfirmed = Boolean(dto.onlineAgreementConfirmed);
+    if (dto.customerSignatureName !== undefined)
+      project.customerSignatureName = dto.customerSignatureName.trim();
     if (dto.checklist !== undefined) {
       project.checklist = dto.checklist.map((item) => ({
         label: item.label.trim(),

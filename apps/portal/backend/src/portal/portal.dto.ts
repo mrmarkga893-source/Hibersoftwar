@@ -215,6 +215,25 @@ export class AddProjectDto {
   techStack?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  deliveredDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  paymentMethod?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  onlineAgreementConfirmed?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  customerSignatureName?: string;
+
+  @IsOptional()
   @IsArray()
   @ArrayMaxSize(40)
   @ValidateNested({ each: true })
@@ -298,6 +317,25 @@ export class UpdateProjectDto {
   @IsString()
   @MaxLength(300)
   techStack?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  deliveredDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  paymentMethod?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  onlineAgreementConfirmed?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  customerSignatureName?: string;
 
   @IsOptional()
   @IsArray()

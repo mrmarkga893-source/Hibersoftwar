@@ -342,6 +342,10 @@ export const portalApi = {
     requirements?: string;
     designNotes?: string;
     techStack?: string;
+    deliveredDate?: string;
+    paymentMethod?: string;
+    onlineAgreementConfirmed?: boolean;
+    customerSignatureName?: string;
     checklist?: { label: string; checked: boolean }[];
   }) {
     return action('/projects', payload);
@@ -364,6 +368,10 @@ export const portalApi = {
       requirements?: string;
       designNotes?: string;
       techStack?: string;
+      deliveredDate?: string;
+      paymentMethod?: string;
+      onlineAgreementConfirmed?: boolean;
+      customerSignatureName?: string;
       checklist?: { label: string; checked: boolean }[];
     },
   ) {

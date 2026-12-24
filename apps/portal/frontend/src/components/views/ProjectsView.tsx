@@ -58,6 +58,20 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
   const [techStack, setTechStack] = useState(
     'Next.js, Node.js, Express, PostgreSQL',
   );
+  const [deliveredDate, setDeliveredDate] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState(
+    '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)',
+  );
+  const [onlineAgreementConfirmed, setOnlineAgreementConfirmed] =
+    useState(false);
+  const [customerSignatureName, setCustomerSignatureName] = useState('');
+
+  // Paper-only editable fields (synced when opening Print Paper)
+  const [paperDeliveredDate, setPaperDeliveredDate] = useState('');
+  const [paperPaymentMethod, setPaperPaymentMethod] = useState('');
+  const [paperOnlineConfirmed, setPaperOnlineConfirmed] = useState(false);
+  const [paperSignatureName, setPaperSignatureName] = useState('');
+
   const [checklist, setChecklist] = useState<ProjectChecklistItem[]>(() =>
     DEFAULT_CHECKLIST.map((item) => ({ ...item })),
   );
@@ -81,6 +95,12 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
     setRequirements('');
     setDesignNotes('');
     setTechStack('Next.js, Node.js, Express, PostgreSQL');
+    setDeliveredDate('');
+    setPaymentMethod(
+      '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)',
+    );
+    setOnlineAgreementConfirmed(false);
+    setCustomerSignatureName('');
     setChecklist(DEFAULT_CHECKLIST.map((item) => ({ ...item })));
     setNewCheckLabel('');
   };
@@ -110,6 +130,13 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
     setTechStack(
       project.techStack || 'Next.js, Node.js, Express, PostgreSQL',
     );
+    setDeliveredDate(project.deliveredDate || '');
+    setPaymentMethod(
+      project.paymentMethod ||
+        '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)',
+    );
+    setOnlineAgreementConfirmed(Boolean(project.onlineAgreementConfirmed));
+    setCustomerSignatureName(project.customerSignatureName || '');
     setChecklist(
       project.checklist && project.checklist.length > 0
         ? project.checklist.map((item) => ({ ...item }))
@@ -124,6 +151,15 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
       project.checklist && project.checklist.length > 0
         ? project.checklist.map((item) => ({ ...item }))
         : DEFAULT_CHECKLIST.map((item) => ({ ...item })),
+    );
+    setPaperDeliveredDate(project.deliveredDate || project.due || today);
+    setPaperPaymentMethod(
+      project.paymentMethod ||
+        '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)',
+    );
+    setPaperOnlineConfirmed(Boolean(project.onlineAgreementConfirmed));
+    setPaperSignatureName(
+      project.customerSignatureName || project.contactPerson || '',
     );
     setPrinting(project);
   };
@@ -194,6 +230,10 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
           requirements,
           designNotes,
           techStack,
+          deliveredDate,
+          paymentMethod,
+          onlineAgreementConfirmed,
+          customerSignatureName,
           checklist,
         });
       }
@@ -213,6 +253,10 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
         requirements,
         designNotes,
         techStack,
+        deliveredDate,
+        paymentMethod,
+        onlineAgreementConfirmed,
+        customerSignatureName,
         checklist,
       });
     }, editing ? 'Project updated' : 'Project registered');
@@ -864,6 +908,58 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
                   onChange={(e) => setTechStack(e.target.value)}
                 />
               </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="m-del"
+                    className="block text-[0.82rem] font-bold"
+                  >
+                    Delivered / Handover Date
+                  </label>
+                  <input
+                    id="m-del"
+                    type="date"
+                    value={deliveredDate}
+                    onChange={(e) => setDeliveredDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="m-pm"
+                    className="block text-[0.82rem] font-bold"
+                  >
+                    Payment Method
+                  </label>
+                  <input
+                    id="m-pm"
+                    placeholder="50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)"
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 rounded-xl border border-line bg-[#f8faff] p-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-2 text-[0.84rem] font-bold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={onlineAgreementConfirmed}
+                    onChange={(e) =>
+                      setOnlineAgreementConfirmed(e.target.checked)
+                    }
+                    className="size-4 accent-brand"
+                  />
+                  <span>Online Agreement Confirmed</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Customer Authorized Signer Name"
+                  value={customerSignatureName}
+                  onChange={(e) => setCustomerSignatureName(e.target.value)}
+                  className="rounded-xl border border-line bg-white px-3 py-1.5 text-[0.84rem]"
+                />
+              </div>
             </div>
           </div>
 
@@ -1091,26 +1187,33 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
                       () =>
                         portalApi.updateProject(printing.id, {
                           checklist: paperChecklist,
+                          deliveredDate: paperDeliveredDate,
+                          paymentMethod: paperPaymentMethod,
+                          onlineAgreementConfirmed: paperOnlineConfirmed,
+                          customerSignatureName: paperSignatureName,
                         }),
-                      'Checklist saved',
+                      'Agreement & checklist saved',
                     )
                   }
                   className={buttonClass('outline', { small: true })}
                 >
-                  Save Checkboxes
+                  Save Paper &amp; Agreement
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     const summary = [
-                      `HIBRET SOFTWARE SOLUTIONS - PROJECT & REQUIREMENT SHEET`,
-                      `Project: ${printing.name} (#${printing.id})`,
+                      `HIBRET SOFTWARE SOLUTIONS - OFFICIAL PROJECT & AGREEMENT SHEET`,
+                      `Ref: #PRJ-${printing.id} | Date: ${today}`,
+                      `Project: ${printing.name}`,
                       `Customer: ${printing.customer}${
                         printing.contactPerson
                           ? ` (${printing.contactPerson})`
                           : ''
                       }`,
-                      `Stage: ${printing.stage} (${printing.progress}%) | Due: ${printing.due} | Budget: ${etb(printing.budget)}`,
+                      `Stage: ${printing.stage} (${printing.progress}%) | Due: ${printing.due} | Delivered Date: ${paperDeliveredDate || printing.due}`,
+                      `Budget: ${etb(printing.budget)} | Payment Method: ${paperPaymentMethod}`,
+                      `Online Agreement: ${paperOnlineConfirmed ? `CONFIRMED (${paperSignatureName || printing.contactPerson || printing.customer})` : 'Pending Confirmation'}`,
                       ``,
                       `CHECKLIST:`,
                       ...paperChecklist.map(
@@ -1125,7 +1228,7 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
                       printing.designNotes || 'Standard Hibret architecture.',
                     ].join('\n');
                     void navigator.clipboard?.writeText(summary);
-                    toast('Copied customer paper summary');
+                    toast('Copied official agreement summary');
                   }}
                   className={buttonClass('outline', { small: true })}
                 >
@@ -1141,76 +1244,148 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
               </button>
             </div>
 
+            {/* Paper Controls (Editable before print, hidden on print) */}
+            <div className="no-print grid gap-3 rounded-xl border border-line bg-white p-3 text-[0.82rem] sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block font-bold text-mute">
+                  Delivered / Handover Date
+                </label>
+                <input
+                  type="date"
+                  value={paperDeliveredDate}
+                  onChange={(e) => setPaperDeliveredDate(e.target.value)}
+                  className="w-full rounded-lg border border-line px-2.5 py-1.5"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-bold text-mute">
+                  Payment Method
+                </label>
+                <input
+                  type="text"
+                  value={paperPaymentMethod}
+                  onChange={(e) => setPaperPaymentMethod(e.target.value)}
+                  className="w-full rounded-lg border border-line px-2.5 py-1.5"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-bold text-mute">
+                  Customer Online Signer
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={paperOnlineConfirmed}
+                    onChange={(e) => setPaperOnlineConfirmed(e.target.checked)}
+                    title="Online Agreement Confirmed"
+                    className="size-4 accent-brand"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Signer full name"
+                    value={paperSignatureName}
+                    onChange={(e) => setPaperSignatureName(e.target.value)}
+                    className="w-full rounded-lg border border-line px-2.5 py-1.5"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div
               id="printable-customer-paper"
               className="rounded-xl border border-line bg-white p-6 text-ink"
             >
-              {/* Official Letterhead */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-brand font-display text-[1.25rem] font-black text-white">
-                    H
-                  </span>
-                  <div>
-                    <h2 className="font-display text-[1.25rem] font-extrabold text-ink">
-                      Hibret Software Solutions
-                    </h2>
-                    <p className="text-[0.8rem] text-mute">
-                      Customer Requirements, Design &amp; Deliverable Sheet
-                    </p>
+              {/* Official Brand Letterhead Header */}
+              <div className="relative overflow-hidden rounded-xl border border-brand/20 bg-gradient-to-r from-[#0e1a30] via-[#172b56] to-[#1e3a8a] p-5 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="grid size-14 flex-none place-items-center rounded-2xl bg-gradient-to-br from-[#2f5bff] to-[#078930] shadow-lg ring-2 ring-white/25">
+                      <span className="font-display text-[1.75rem] font-black tracking-tight text-white">
+                        H
+                      </span>
+                    </div>
+                    <div>
+                      <div className="text-[0.68rem] font-extrabold uppercase tracking-[0.18em] text-[#93c5fd]">
+                        Official Project &amp; Agreement Document
+                      </div>
+                      <h2 className="font-display text-[1.4rem] font-extrabold tracking-tight text-white">
+                        HIBRET SOFTWARE SOLUTIONS
+                      </h2>
+                      <p className="text-[0.78rem] text-slate-300">
+                        Build. Integrate. Support. Train. · Addis Ababa, Ethiopia
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="text-right text-[0.78rem] text-mute">
-                  <div>
-                    <strong className="text-ink">Ref:</strong> #PRJ-
-                    {printing.id}
-                  </div>
-                  <div>
-                    <strong className="text-ink">Date:</strong> {today}
-                  </div>
-                  <div>
-                    <strong className="text-ink">Due:</strong> {printing.due}
+                  <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-right text-[0.76rem] text-slate-200">
+                    <div>
+                      <strong className="text-white">Doc Ref:</strong> #PRJ-
+                      {printing.id}
+                    </div>
+                    <div>
+                      <strong className="text-white">Issued:</strong> {today}
+                    </div>
+                    <div>
+                      <strong className="text-white">Delivered Date:</strong>{' '}
+                      {paperDeliveredDate || printing.due}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Customer & Project Meta */}
-              <div className="mt-4 grid gap-3 rounded-lg border border-line bg-[#f8faff] p-3.5 text-[0.84rem] sm:grid-cols-2">
+              {/* Customer, Payment & Delivery Summary */}
+              <div className="mt-4 grid gap-3 rounded-xl border border-line bg-[#f8faff] p-4 text-[0.83rem] sm:grid-cols-3">
                 <div>
-                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
                     Customer / Organization
                   </span>
                   <b className="text-ink">{printing.customer}</b>
                   {printing.businessType ? (
-                    <span className="block text-[0.78rem] text-mute">
+                    <span className="block text-[0.76rem] text-mute">
                       Industry: {printing.businessType}
                     </span>
                   ) : null}
                 </div>
                 <div>
-                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
                     Contact Person
                   </span>
                   <b className="text-ink">{printing.contactPerson || '—'}</b>
-                  <span className="block text-[0.78rem] text-mute">
+                  <span className="block text-[0.76rem] text-mute">
                     {[printing.contactPhone, printing.contactEmail]
                       .filter(Boolean)
                       .join(' · ') || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
-                    Project Title
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Project &amp; Stage
                   </span>
                   <b className="text-ink">{printing.name}</b>
+                  <span className="block text-[0.76rem] text-mute">
+                    {printing.stage} ({printing.progress}%) · Due {printing.due}
+                  </span>
                 </div>
                 <div>
-                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
-                    Budget &amp; Status
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Total Budget
+                  </span>
+                  <b className="text-ink">{etb(printing.budget)}</b>
+                </div>
+                <div>
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Payment Method
                   </span>
                   <b className="text-ink">
-                    {etb(printing.budget)} · {printing.stage} (
-                    {printing.progress}%)
+                    {paperPaymentMethod ||
+                      '50% Deposit + 50% On Delivery (Bank Transfer / Telebirr)'}
+                  </b>
+                </div>
+                <div>
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Delivered / Handover Date
+                  </span>
+                  <b className="text-ink">
+                    {paperDeliveredDate || printing.due}
                   </b>
                 </div>
               </div>
@@ -1279,27 +1454,172 @@ export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
                 </div>
               </div>
 
-              {/* Signature Lines */}
-              <div className="mt-8 grid gap-8 border-t border-line pt-6 text-[0.8rem] text-mute sm:grid-cols-2">
-                <div>
-                  <div className="h-8 border-b border-ink/40" />
-                  <p className="mt-1.5 font-bold text-ink">
-                    Customer Approval &amp; Signature
-                  </p>
-                  <p>
-                    {printing.contactPerson || printing.customer} · Date: ____ /
-                    ____ / 20____
-                  </p>
+              {/* Online Agreement Confirmation + Signatures + Official Company Stamp */}
+              <div className="mt-6 rounded-xl border border-line bg-[#f8faff] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-[0.86rem] font-bold text-ink">
+                    <input
+                      type="checkbox"
+                      checked={paperOnlineConfirmed}
+                      onChange={(e) =>
+                        setPaperOnlineConfirmed(e.target.checked)
+                      }
+                      className="size-4 accent-brand"
+                    />
+                    <span>
+                      Online Agreement Confirmed &amp; Accepted by Customer
+                    </span>
+                  </label>
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-[0.74rem] font-extrabold ${
+                      paperOnlineConfirmed
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {paperOnlineConfirmed
+                      ? '✓ Confirmed Online'
+                      : 'Pending Signature'}
+                  </span>
                 </div>
-                <div>
-                  <div className="h-8 border-b border-ink/40" />
-                  <p className="mt-1.5 font-bold text-ink">
-                    Hibret Software Solutions
-                  </p>
-                  <p>
-                    {printing.owner || 'Co-Founder'} · Date: {today}
-                  </p>
+
+                <div className="mt-5 grid items-end gap-6 text-[0.8rem] text-mute sm:grid-cols-[1fr_auto_1fr]">
+                  <div>
+                    <div className="flex h-10 items-end border-b border-ink/40 pb-1 font-display text-[1rem] italic text-brand">
+                      {paperOnlineConfirmed
+                        ? paperSignatureName ||
+                          printing.contactPerson ||
+                          printing.customer
+                        : ''}
+                    </div>
+                    <p className="mt-1.5 font-bold text-ink">
+                      Customer Approval &amp; Digital Signature
+                    </p>
+                    <p>
+                      {paperSignatureName ||
+                        printing.contactPerson ||
+                        printing.customer}{' '}
+                      · Date: {paperOnlineConfirmed ? today : '____ / ____ / 20____'}
+                    </p>
+                  </div>
+
+                  {/* Official Hibret Software Solutions Stamp (Default SVG Seal) */}
+                  <div className="flex justify-center">
+                    <svg
+                      viewBox="0 0 140 140"
+                      className="size-28 -rotate-6 text-[#1e3a8a] opacity-90"
+                      aria-label="Hibret Software Solutions Official Company Stamp"
+                    >
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r="64"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3.2"
+                      />
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r="56"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeDasharray="3 2"
+                      />
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r="38"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                      <defs>
+                        <path
+                          id="hibret-stamp-top"
+                          d="M 22,70 A 48,48 0 1,1 118,70"
+                        />
+                        <path
+                          id="hibret-stamp-bot"
+                          d="M 118,74 A 48,48 0 1,1 22,74"
+                        />
+                      </defs>
+                      <text
+                        fill="currentColor"
+                        fontSize="9.2"
+                        fontWeight="800"
+                        letterSpacing="1.3"
+                      >
+                        <textPath
+                          href="#hibret-stamp-top"
+                          startOffset="50%"
+                          textAnchor="middle"
+                        >
+                          HIBRET SOFTWARE SOLUTIONS
+                        </textPath>
+                      </text>
+                      <text
+                        fill="currentColor"
+                        fontSize="8.2"
+                        fontWeight="700"
+                        letterSpacing="1.1"
+                      >
+                        <textPath
+                          href="#hibret-stamp-bot"
+                          startOffset="50%"
+                          textAnchor="middle"
+                        >
+                          ★ ADDIS ABABA, ETHIOPIA ★
+                        </textPath>
+                      </text>
+                      <text
+                        x="70"
+                        y="66"
+                        textAnchor="middle"
+                        fill="currentColor"
+                        fontSize="10"
+                        fontWeight="900"
+                      >
+                        OFFICIAL
+                      </text>
+                      <text
+                        x="70"
+                        y="79"
+                        textAnchor="middle"
+                        fill="#078930"
+                        fontSize="10"
+                        fontWeight="900"
+                      >
+                        APPROVED
+                      </text>
+                    </svg>
+                  </div>
+
+                  <div>
+                    <div className="flex h-10 items-end border-b border-ink/40 pb-1 font-display text-[1rem] italic text-ink">
+                      {printing.owner || 'Hibret Co-Founder'}
+                    </div>
+                    <p className="mt-1.5 font-bold text-ink">
+                      Hibret Software Solutions (Authorized)
+                    </p>
+                    <p>
+                      {printing.owner || 'Co-Founder'} · Date: {today}
+                    </p>
+                  </div>
                 </div>
+              </div>
+
+              {/* Official Document Footer */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/15 pt-3 text-[0.72rem] text-mute">
+                <span>
+                  <strong className="text-ink">Hibret Software Solutions</strong>{' '}
+                  · Addis Ababa, Ethiopia · Tel: 0920 267 834 · Email:
+                  tibe13d2144@gmail.com
+                </span>
+                <span>
+                  Doc #PRJ-{printing.id} · Official Stamped Agreement
+                </span>
               </div>
             </div>
           </div>
