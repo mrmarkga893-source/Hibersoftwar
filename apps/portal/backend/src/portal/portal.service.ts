@@ -8,7 +8,7 @@ import {
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { createSeedData } from './portal.seed';
 import { WebsiteSyncService } from './website-sync.service';
@@ -60,7 +60,7 @@ const CREATE_TABLE = `
 export class PortalService implements OnModuleInit {
   private readonly logger = new Logger(PortalService.name);
   private data: PortalData = createSeedData();
-  private readonly sessions = new Map<string, string>();
+  private readonly revokedTokens = new Set<string>();
   private saveChain: Promise<void> = Promise.resolve();
 
   constructor(
@@ -160,11 +160,58 @@ export class PortalService implements OnModuleInit {
     return this.data.team.find((member) => member.email === wanted);
   }
 
+  private sessionSecret(): string {
+    return (
+      process.env.SESSION_SECRET?.trim() ||
+      process.env.INTERNAL_API_KEY?.trim() ||
+      'hibret-portal-session-secret'
+    );
+  }
+
+  private signToken(email: string): string {
+    const payload = Buffer.from(
+      JSON.stringify({
+        email: email.toLowerCase(),
+        exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      }),
+    ).toString('base64url');
+    const sig = createHmac('sha256', this.sessionSecret())
+      .update(payload)
+      .digest('base64url');
+    return `${payload}.${sig}`;
+  }
+
+  private verifyToken(token: string): string | undefined {
+    if (!token || this.revokedTokens.has(token)) return undefined;
+    const parts = token.split('.');
+    if (parts.length !== 2) return undefined;
+    const [payload, sig] = parts;
+    const expected = createHmac('sha256', this.sessionSecret())
+      .update(payload)
+      .digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+      return undefined;
+    }
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(payload, 'base64url').toString('utf8'),
+      ) as { email?: string; exp?: number };
+      if (!parsed.email || !parsed.exp || parsed.exp < Date.now()) {
+        return undefined;
+      }
+      return parsed.email;
+    } catch {
+      return undefined;
+    }
+  }
+
   private requireUser(authorization?: string): TeamMember {
     const token = authorization?.startsWith('Bearer ')
       ? authorization.slice(7).trim()
       : '';
-    const email = token ? this.sessions.get(token) : undefined;
+    const email = token ? this.verifyToken(token) : undefined;
     const user = email ? this.findTeamByEmail(email) : undefined;
 
     if (!user) {
@@ -227,8 +274,7 @@ export class PortalService implements OnModuleInit {
       );
     }
 
-    const token = randomUUID();
-    this.sessions.set(token, user.email);
+    const token = this.signToken(user.email);
     return { token, state: this.stateFor(user) };
   }
 
@@ -236,7 +282,7 @@ export class PortalService implements OnModuleInit {
     const token = authorization?.startsWith('Bearer ')
       ? authorization.slice(7).trim()
       : '';
-    if (token) this.sessions.delete(token);
+    if (token) this.revokedTokens.add(token);
     return { ok: true };
   }
 
