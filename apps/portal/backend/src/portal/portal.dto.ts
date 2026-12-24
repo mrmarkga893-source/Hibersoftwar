@@ -20,7 +20,8 @@ import { ROLE_NAMES, type Role } from './portal.types';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class LoginDto {
-  @IsEmail()
+  @IsString()
+  @MinLength(1)
   @MaxLength(160)
   email!: string;
 
@@ -92,6 +93,21 @@ export class AddTeamDto {
   @IsString()
   @MaxLength(800)
   bio?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  username?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  password?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reportsTo?: string;
 
   @IsOptional()
   @IsString()

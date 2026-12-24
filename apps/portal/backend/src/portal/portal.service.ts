@@ -79,8 +79,21 @@ export class PortalService implements OnModuleInit {
       );
       if (rows[0]?.data) {
         this.data = rows[0].data;
+        let patched = false;
         if (!this.data.notebook || this.data.notebook.length === 0) {
           this.data.notebook = createSeedData().notebook ?? [];
+          patched = true;
+        }
+        if (this.data.team.length <= 2) {
+          const seededTeam = createSeedData().team;
+          for (const member of seededTeam) {
+            if (!this.data.team.some((t) => t.id === member.id)) {
+              this.data.team.push(member);
+              patched = true;
+            }
+          }
+        }
+        if (patched) {
           await this.writeState(this.data);
         }
       } else {
@@ -235,6 +248,7 @@ export class PortalService implements OnModuleInit {
 
   private stateFor(user: TeamMember): PortalState {
     const cloned = structuredClone(this.data);
+    cloned.team = cloned.team.map(({ password: _pw, ...rest }) => rest);
     cloned.notebook = (this.data.notebook ?? []).filter(
       (entry) => entry.ownerEmail.toLowerCase() === user.email.toLowerCase(),
     );
@@ -267,10 +281,16 @@ export class PortalService implements OnModuleInit {
   // ---------- auth ----------
 
   login(dto: LoginDto): { token: string; state: PortalState } {
-    const user = this.findTeamByEmail(dto.email);
-    if (!user || dto.password !== DEMO_PASSWORD) {
+    const identifier = dto.email.trim().toLowerCase();
+    const user = this.data.team.find(
+      (member) =>
+        member.email.toLowerCase() === identifier ||
+        (member.username ?? '').toLowerCase() === identifier,
+    );
+    const expectedPassword = user?.password || DEMO_PASSWORD;
+    if (!user || dto.password !== expectedPassword) {
       throw new UnauthorizedException(
-        'Email or password is not correct. Pick a demo role below.',
+        'Username/email or password is not correct.',
       );
     }
 
@@ -663,8 +683,17 @@ export class PortalService implements OnModuleInit {
     const user = this.requireUser(authorization);
     this.assert(user, 'team');
     const email = dto.email.trim().toLowerCase();
+    const username = dto.username?.trim().toLowerCase() || '';
     if (this.findTeamByEmail(email)) {
       throw new ConflictException('That email is already in the team.');
+    }
+    if (
+      username &&
+      this.data.team.some(
+        (m) => (m.username ?? '').toLowerCase() === username,
+      )
+    ) {
+      throw new ConflictException('That username is already taken.');
     }
     this.data.team.push({
       id: randomUUID(),
@@ -672,6 +701,9 @@ export class PortalService implements OnModuleInit {
       title: dto.title.trim(),
       role: dto.role as Role,
       email,
+      username: username || undefined,
+      password: dto.password?.trim() || DEMO_PASSWORD,
+      reportsTo: dto.reportsTo?.trim() || undefined,
       phone: dto.phone?.trim() || '',
       department: dto.department?.trim() || '',
       bio: dto.bio?.trim() || '',
@@ -689,15 +721,29 @@ export class PortalService implements OnModuleInit {
     if (!target) throw new NotFoundException('Team member not found.');
 
     const email = dto.email.trim().toLowerCase();
+    const username = dto.username?.trim().toLowerCase() || '';
     const existing = this.findTeamByEmail(email);
     if (existing && existing.id !== id) {
       throw new ConflictException('That email is already in the team.');
+    }
+    if (
+      username &&
+      this.data.team.some(
+        (m) => m.id !== id && (m.username ?? '').toLowerCase() === username,
+      )
+    ) {
+      throw new ConflictException('That username is already taken.');
     }
 
     target.name = dto.name.trim();
     target.title = dto.title.trim();
     target.email = email;
     target.role = dto.role as Role;
+    if (dto.username !== undefined) target.username = username || undefined;
+    if (dto.password?.trim()) target.password = dto.password.trim();
+    if (dto.reportsTo !== undefined) {
+      target.reportsTo = dto.reportsTo.trim() || undefined;
+    }
     target.phone = dto.phone?.trim() ?? target.phone ?? '';
     target.department = dto.department?.trim() ?? target.department ?? '';
     target.bio = dto.bio?.trim() ?? target.bio ?? '';

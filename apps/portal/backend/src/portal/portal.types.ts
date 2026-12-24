@@ -1,6 +1,7 @@
 export type Role =
   | 'Admin'
   | 'Co-Founder'
+  | 'Team Leader'
   | 'Sales Manager'
   | 'Trainer'
   | 'Content Editor';
@@ -27,6 +28,9 @@ export interface TeamMember {
   title: string;
   role: Role;
   email: string;
+  username?: string;
+  password?: string;
+  reportsTo?: string;
   phone?: string;
   department?: string;
   bio?: string;
@@ -253,6 +257,7 @@ export interface PortalState {
 export const ROLES: Record<Role, ViewKey[]> = {
   Admin: ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
   'Co-Founder': ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Team Leader': ['dash', 'notes', 'prj', 'req', 'stu', 'app', 'team'],
   'Sales Manager': ['dash', 'notes', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
   Trainer: ['dash', 'notes', 'stu', 'prj'],
   'Content Editor': ['dash', 'notes', 'site', 'prt', 'news'],

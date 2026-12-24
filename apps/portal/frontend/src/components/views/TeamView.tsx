@@ -40,10 +40,14 @@ function readImageFile(
 }
 
 export function TeamView({ state, busy, run, toast }: ViewProps) {
+  const [viewMode, setViewMode] = useState<'hierarchy' | 'table'>('hierarchy');
   const [showAddForm, setShowAddForm] = useState(false);
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('demo123');
+  const [reportsTo, setReportsTo] = useState('t3');
   const [phone, setPhone] = useState('');
   const [department, setDepartment] = useState('');
   const [bio, setBio] = useState('');
@@ -57,6 +61,9 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
   const [editName, setEditName] = useState('');
   const [editTitle, setEditTitle] = useState('');
   const [editEmail, setEditEmail] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [editReportsTo, setEditReportsTo] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editDepartment, setEditDepartment] = useState('');
   const [editBio, setEditBio] = useState('');
@@ -98,6 +105,9 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
           name: name.trim(),
           title: title.trim(),
           email: email.trim().toLowerCase(),
+          username: username.trim().toLowerCase() || undefined,
+          password: password.trim() || undefined,
+          reportsTo: reportsTo || undefined,
           phone: phone.trim(),
           department: department.trim(),
           bio: bio.trim(),
@@ -109,6 +119,8 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
     setName('');
     setTitle('');
     setEmail('');
+    setUsername('');
+    setPassword('demo123');
     setPhone('');
     setDepartment('');
     setBio('');
@@ -117,11 +129,19 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
     if (addPhotoRef.current) addPhotoRef.current.value = '';
   };
 
+  const openAddUnder = (leaderId: string) => {
+    setReportsTo(leaderId);
+    setShowAddForm(true);
+  };
+
   const startEdit = (member: TeamMember) => {
     setEditingId(member.id);
     setEditName(member.name);
     setEditTitle(member.title);
     setEditEmail(member.email);
+    setEditUsername(member.username ?? '');
+    setEditPassword('');
+    setEditReportsTo(member.reportsTo ?? '');
     setEditPhone(member.phone ?? '');
     setEditDepartment(member.department ?? '');
     setEditBio(member.bio ?? '');
@@ -148,6 +168,9 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
           name: editName.trim(),
           title: editTitle.trim(),
           email: editEmail.trim().toLowerCase(),
+          username: editUsername.trim().toLowerCase() || undefined,
+          password: editPassword.trim() || undefined,
+          reportsTo: editReportsTo,
           phone: editPhone.trim(),
           department: editDepartment.trim(),
           bio: editBio.trim(),
@@ -159,23 +182,161 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
     setEditingId(null);
   };
 
+  const leaders = state.data.team.filter(
+    (m) =>
+      m.role === 'Co-Founder' ||
+      m.role === 'Team Leader' ||
+      m.role === 'Admin',
+  );
+  const coFounders = state.data.team.filter(
+    (m) => m.role === 'Co-Founder' || m.role === 'Admin',
+  );
+  const childrenOf = (managerId: string) =>
+    state.data.team.filter((m) => m.reportsTo === managerId);
+  const assignedIds = new Set<string>();
+  for (const cf of coFounders) {
+    assignedIds.add(cf.id);
+    for (const child of childrenOf(cf.id)) {
+      assignedIds.add(child.id);
+      for (const grand of childrenOf(child.id)) {
+        assignedIds.add(grand.id);
+      }
+    }
+  }
+  const unassignedMembers = state.data.team.filter(
+    (m) => !assignedIds.has(m.id),
+  );
+
+  const renderMemberChip = (member: TeamMember, accent = 'border-line') => {
+    const photoSrc = resolvePhotoSrc(member.photo);
+    return (
+      <div
+        key={member.id}
+        className={`flex flex-col justify-between rounded-xl border ${accent} bg-white p-3.5 shadow-xs`}
+      >
+        <div className="flex items-start gap-3">
+          <div className="h-[64px] w-[48px] flex-none overflow-hidden rounded-lg border border-line bg-tint">
+            {photoSrc ? (
+              <img
+                src={photoSrc}
+                alt={member.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="grid h-full w-full place-items-center font-display text-[0.95rem] font-extrabold text-brand">
+                {initials(member.name)}
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <b className="truncate text-[0.92rem] text-ink">{member.name}</b>
+              <span
+                className={badgeClass(
+                  member.role === 'Co-Founder'
+                    ? 'o'
+                    : member.role === 'Team Leader'
+                      ? 'b'
+                      : 'w',
+                )}
+              >
+                {member.role}
+              </span>
+            </div>
+            <p className="truncate text-[0.8rem] font-semibold text-mute">
+              {member.title}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-2 text-[0.74rem] text-mute">
+              {member.username ? (
+                <span className="rounded bg-page px-1.5 py-0.5 font-bold text-brand">
+                  @{member.username}
+                </span>
+              ) : null}
+              <span className="truncate">{member.email}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2.5">
+          <span className="text-[0.72rem] font-bold text-mute">
+            Access: {ROLES[member.role].length} modules
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setViewingMemberId(member.id)}
+              className="rounded-lg border border-line bg-white px-2 py-1 text-[0.74rem] font-bold text-ink hover:border-brand hover:text-brand"
+            >
+              View
+            </button>
+            <button
+              type="button"
+              onClick={() => startEdit(member)}
+              className="rounded-lg border border-line bg-white px-2 py-1 text-[0.74rem] font-bold text-ink hover:border-brand hover:text-brand"
+            >
+              Edit
+            </button>
+            {member.role === 'Co-Founder' || member.role === 'Team Leader' ? (
+              <button
+                type="button"
+                onClick={() => openAddUnder(member.id)}
+                className="rounded-lg border border-brand/30 bg-tint px-2 py-1 text-[0.74rem] font-bold text-brand hover:bg-brand hover:text-white"
+              >
+                + Team
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-[1.7rem] font-bold">Team</h1>
+          <h1 className="font-display text-[1.7rem] font-bold">
+            Team &amp; Hierarchy
+          </h1>
           <p className="text-mute">
-            Team directory with 3×4 portrait photos and complete profile details.
+            Co-Founders, Team Leaders (e.g. Mequannent Worku), and reporting
+            team members with individual usernames, passwords, and role access.
           </p>
         </div>
-        <button
-          type="button"
-          className={buttonClass('primary')}
-          onClick={() => setShowAddForm(true)}
-        >
-          <Icon name="user-plus" />
-          Add Team Member
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1">
+            {(
+              [
+                ['hierarchy', 'Hierarchy'],
+                ['table', 'Table'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setViewMode(key)}
+                className={`rounded-lg px-3 py-1.5 text-[0.8rem] font-bold transition ${
+                  viewMode === key
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'text-mute hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={buttonClass('primary')}
+            onClick={() => {
+              setReportsTo('t3');
+              setShowAddForm(true);
+            }}
+          >
+            <Icon name="user-plus" />
+            Add Team Member
+          </button>
+        </div>
       </div>
 
       <PortalModal
@@ -303,6 +464,48 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="tman" className="block">
+            Reports To (Leader / Manager)
+          </label>
+          <select
+            id="tman"
+            value={reportsTo}
+            onChange={(event) => setReportsTo(event.target.value)}
+          >
+            <option value="">Top Leadership</option>
+            {leaders.map((leader) => (
+              <option key={leader.id} value={leader.id}>
+                {leader.name} ({leader.role})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="tun" className="block">
+            Username (for login) *
+          </label>
+          <input
+            id="tun"
+            required
+            placeholder="e.g. mworku"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor="tpw" className="block">
+            Portal Password *
+          </label>
+          <input
+            id="tpw"
+            type="text"
+            required
+            placeholder="Set login password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
         <div className="sm:col-span-2">
           <label htmlFor="tbio" className="block">
             Full Bio &amp; Responsibilities *
@@ -336,8 +539,77 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
       </form>
       </PortalModal>
 
+      {/* Organization Hierarchy View */}
+      {viewMode === 'hierarchy' ? (
+        <div className="my-4 grid gap-5">
+          <div className="grid gap-5 xl:grid-cols-2">
+            {coFounders.map((founder) => {
+              const directReports = childrenOf(founder.id);
+              return (
+                <section
+                  key={founder.id}
+                  className="rounded-2xl border border-brand/25 bg-[#f8faff] p-4"
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[0.72rem] font-extrabold uppercase tracking-wider text-brand">
+                      Executive Leadership
+                    </span>
+                    <span className="text-[0.76rem] font-bold text-mute">
+                      {directReports.length} direct{' '}
+                      {directReports.length === 1 ? 'report' : 'reports'}
+                    </span>
+                  </div>
+
+                  {renderMemberChip(founder, 'border-brand/35')}
+
+                  {directReports.length > 0 ? (
+                    <div className="ml-4 mt-3 grid gap-3 border-l-2 border-brand/30 pl-4">
+                      {directReports.map((child) => {
+                        const subTeam = childrenOf(child.id);
+                        return (
+                          <div key={child.id} className="grid gap-2.5">
+                            {renderMemberChip(
+                              child,
+                              child.role === 'Team Leader'
+                                ? 'border-emerald-300'
+                                : 'border-line',
+                            )}
+                            {subTeam.length > 0 ? (
+                              <div className="ml-4 grid gap-2.5 border-l-2 border-emerald-300 pl-4 sm:grid-cols-2">
+                                {subTeam.map((sub) =>
+                                  renderMemberChip(sub, 'border-line'),
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+
+          {unassignedMembers.length > 0 ? (
+            <section className="rounded-2xl border border-line bg-white p-4">
+              <h3 className="mb-3 font-display text-[0.98rem] font-bold text-ink">
+                Other Team Members
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {unassignedMembers.map((member) => renderMemberChip(member))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Professional Horizontal Excel-Style Team Table */}
-      <div className={`${cardClass} my-4 overflow-hidden !p-0`}>
+      <div
+        className={`${cardClass} my-4 overflow-hidden !p-0 ${
+          viewMode === 'hierarchy' ? 'hidden' : ''
+        }`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[0.88rem]">
             <thead>
@@ -627,6 +899,45 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className="block text-[0.8rem] font-bold">
+                Reports To (Leader / Manager)
+              </label>
+              <select
+                value={editReportsTo}
+                onChange={(e) => setEditReportsTo(e.target.value)}
+              >
+                <option value="">Top Leadership</option>
+                {leaders
+                  .filter((l) => l.id !== editingId)
+                  .map((leader) => (
+                    <option key={leader.id} value={leader.id}>
+                      {leader.name} ({leader.role})
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[0.8rem] font-bold">
+                Username
+              </label>
+              <input
+                placeholder="e.g. mworku"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-[0.8rem] font-bold">
+                New Password (leave blank to keep current)
+              </label>
+              <input
+                type="text"
+                placeholder="Leave blank to keep existing"
+                value={editPassword}
+                onChange={(e) => setEditPassword(e.target.value)}
+              />
             </div>
             <div className="sm:col-span-2">
               <label className="block text-[0.8rem] font-bold">Bio *</label>

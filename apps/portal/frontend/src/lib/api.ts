@@ -274,6 +274,9 @@ export const portalApi = {
     title: string;
     email: string;
     role: Role;
+    username?: string;
+    password?: string;
+    reportsTo?: string;
     phone?: string;
     department?: string;
     bio?: string;
@@ -288,6 +291,9 @@ export const portalApi = {
       title: string;
       email: string;
       role: Role;
+      username?: string;
+      password?: string;
+      reportsTo?: string;
       phone?: string;
       department?: string;
       bio?: string;

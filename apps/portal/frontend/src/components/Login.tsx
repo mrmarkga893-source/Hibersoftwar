@@ -95,10 +95,11 @@ export function Login({
             Hibret Software Solutions Portal. Demo with mock data.
           </p>
 
-          <label htmlFor="em">Work email</label>
+          <label htmlFor="em">Work email or username</label>
           <input
             id="em"
-            type="email"
+            type="text"
+            placeholder="tibebu@hibretcore.demo or mworku"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="username"

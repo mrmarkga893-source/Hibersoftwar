@@ -6,11 +6,12 @@ import type {
 } from './types';
 
 export const ROLES: Record<Role, ViewKey[]> = {
-  Admin: ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
-  'Co-Founder': ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
-  'Sales Manager': ['dash', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
-  Trainer: ['dash', 'stu', 'prj'],
-  'Content Editor': ['dash', 'site', 'prt', 'news'],
+  Admin: ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Co-Founder': ['dash', 'notes', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Team Leader': ['dash', 'notes', 'prj', 'req', 'stu', 'app', 'team'],
+  'Sales Manager': ['dash', 'notes', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
+  Trainer: ['dash', 'notes', 'stu', 'prj'],
+  'Content Editor': ['dash', 'notes', 'site', 'prt', 'news'],
 };
 
 export const ROLE_NAMES = Object.keys(ROLES) as Role[];
@@ -18,6 +19,7 @@ export const ROLE_NAMES = Object.keys(ROLES) as Role[];
 export const DEMO_USERS: { role: Role; name: string; email: string }[] = [
   { role: 'Co-Founder', name: 'Tibebu Tefer', email: 'tibebu@hibretcore.demo' },
   { role: 'Co-Founder', name: 'Mequannt Gashew', email: 'mequannt@hibretcore.demo' },
+  { role: 'Team Leader', name: 'Mequannent Worku', email: 'mworku@hibretcore.demo' },
 ];
 
 export const DEMO_PASSWORD = 'demo123';

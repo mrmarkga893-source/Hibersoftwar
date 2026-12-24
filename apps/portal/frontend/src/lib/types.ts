@@ -1,6 +1,7 @@
 export type Role =
   | 'Admin'
   | 'Co-Founder'
+  | 'Team Leader'
   | 'Sales Manager'
   | 'Trainer'
   | 'Content Editor';
@@ -27,6 +28,8 @@ export interface TeamMember {
   title: string;
   role: Role;
   email: string;
+  username?: string;
+  reportsTo?: string;
   phone?: string;
   department?: string;
   bio?: string;
