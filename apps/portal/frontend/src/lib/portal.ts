@@ -6,17 +6,18 @@ import type {
 } from './types';
 
 export const ROLES: Record<Role, ViewKey[]> = {
-  Admin: ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'team'],
-  'Sales Manager': ['dash', 'req', 'cus', 'prj', 'pay', 'app'],
+  Admin: ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Co-Founder': ['dash', 'prj', 'pay', 'cus', 'req', 'stu', 'app', 'site', 'prt', 'news', 'team'],
+  'Sales Manager': ['dash', 'req', 'cus', 'prj', 'pay', 'app', 'prt', 'news'],
   Trainer: ['dash', 'stu', 'prj'],
-  'Content Editor': ['dash', 'site'],
+  'Content Editor': ['dash', 'site', 'prt', 'news'],
 };
 
 export const ROLE_NAMES = Object.keys(ROLES) as Role[];
 
 export const DEMO_USERS: { role: Role; name: string; email: string }[] = [
-  { role: 'Admin', name: 'Tibebu Tefer', email: 'tibebu@hibretcore.demo' },
-  { role: 'Trainer', name: 'Mequannt Gashew', email: 'mequannt@hibretcore.demo' },
+  { role: 'Co-Founder', name: 'Tibebu Tefer', email: 'tibebu@hibretcore.demo' },
+  { role: 'Co-Founder', name: 'Mequannt Gashew', email: 'mequannt@hibretcore.demo' },
 ];
 
 export const DEMO_PASSWORD = 'demo123';
@@ -26,6 +27,7 @@ export type IconName =
   | 'globe'
   | 'users'
   | 'graduation-cap'
+  | 'handshake'
   | 'user-plus'
   | 'building-2'
   | 'building'
@@ -36,6 +38,7 @@ export type IconName =
   | 'bell'
   | 'x'
   | 'message-square-plus'
+  | 'pencil'
   | 'trash-2'
   | 'send'
   | 'image'
@@ -46,11 +49,18 @@ export type IconName =
   | 'rocket'
   | 'shield-check'
   | 'user'
-  | 'check';
+  | 'check'
+  | 'eye'
+  | 'moon'
+  | 'sun'
+  | 'search'
+  | 'download';
 
 export const NAV: Record<ViewKey, { label: string; icon: IconName }> = {
   dash: { label: 'Dashboard', icon: 'layout-dashboard' },
-  site: { label: 'Website content', icon: 'globe' },
+  site: { label: 'Manage Website', icon: 'globe' },
+  prt: { label: 'Manage Partners', icon: 'handshake' },
+  news: { label: "What's New", icon: 'bell' },
   team: { label: 'Team', icon: 'users' },
   stu: { label: 'Students and interns', icon: 'graduation-cap' },
   app: { label: 'Join applications', icon: 'user-plus' },

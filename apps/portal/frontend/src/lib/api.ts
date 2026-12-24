@@ -34,7 +34,7 @@ export class ApiError extends Error {
 }
 
 async function call<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -114,9 +114,178 @@ export const portalApi = {
   removeFeature(id: string) {
     return action(`/site/features/${id}/remove`);
   },
+  addNavLink(label: string, href: string) {
+    return action('/site/nav-links', { label, href });
+  },
+  toggleNavLink(id: string) {
+    return action(`/site/nav-links/${id}/toggle`);
+  },
+  updateNavLink(id: string, label: string, href: string) {
+    return action(`/site/nav-links/${id}/update`, { label, href });
+  },
+  removeNavLink(id: string) {
+    return action(`/site/nav-links/${id}/remove`);
+  },
+  addDeveloped(payload: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    icon?: string;
+    accent?: string;
+    image?: string;
+    demoUrl?: string;
+    highlightsText?: string;
+    stackText?: string;
+    categoryFilter?: string;
+  }) {
+    return action('/site/developed', payload);
+  },
+  toggleDeveloped(id: string) {
+    return action(`/site/developed/${id}/toggle`);
+  },
+  removeDeveloped(id: string) {
+    return action(`/site/developed/${id}/remove`);
+  },
+  addPartner(payload: {
+    name: string;
+    category: string;
+    description: string;
+    icon?: string;
+    highlightsText?: string;
+  }) {
+    return action('/site/partners', payload);
+  },
+  togglePartner(id: string) {
+    return action(`/site/partners/${id}/toggle`);
+  },
+  updatePartner(
+    id: string,
+    payload: {
+      name: string;
+      category: string;
+      description: string;
+      icon?: string;
+      highlightsText?: string;
+    },
+  ) {
+    return action(`/site/partners/${id}/update`, payload);
+  },
+  removePartner(id: string) {
+    return action(`/site/partners/${id}/remove`);
+  },
+  getPartnerProposals() {
+    return call<
+      {
+        id: string;
+        organizationName: string;
+        contactName: string;
+        email: string;
+        title: string;
+        category: string;
+        summary: string;
+        timeline: string;
+        status: 'Under Review' | 'Approved' | 'Changes Requested';
+        reviewNote: string;
+        messages?: {
+          id: string;
+          sender: 'partner' | 'staff';
+          senderName: string;
+          text: string;
+          attachments?: {
+            name: string;
+            mimeType: string;
+            size: number;
+            dataUrl: string;
+          }[];
+          createdAt: string;
+        }[];
+        attachments: { name: string; mimeType: string; dataUrl: string }[];
+        createdAt: string;
+      }[]
+    >('GET', '/site/partner-proposals');
+  },
+  reviewPartnerProposal(
+    id: string,
+    status: 'Approved' | 'Changes Requested' | 'Under Review',
+    reviewNote?: string,
+  ) {
+    return call('POST', `/site/partner-proposals/${id}/review`, {
+      status,
+      reviewNote,
+    });
+  },
+  sendPartnerChatMessage(
+    id: string,
+    text: string,
+    attachments: {
+      name: string;
+      mimeType: string;
+      size: number;
+      dataUrl: string;
+    }[] = [],
+  ) {
+    return call('POST', `/site/partner-proposals/${id}/messages`, {
+      text,
+      attachments,
+    });
+  },
+  addNews(payload: {
+    title: string;
+    category: string;
+    summary: string;
+    image?: string;
+    linkUrl?: string;
+  }) {
+    return action('/site/news', payload);
+  },
+  toggleNews(id: string) {
+    return action(`/site/news/${id}/toggle`);
+  },
+  removeNews(id: string) {
+    return action(`/site/news/${id}/remove`);
+  },
+  addJob(payload: {
+    title: string;
+    department: string;
+    type: string;
+    location: string;
+    description: string;
+  }) {
+    return action('/site/jobs', payload);
+  },
+  toggleJob(id: string) {
+    return action(`/site/jobs/${id}/toggle`);
+  },
+  removeJob(id: string) {
+    return action(`/site/jobs/${id}/remove`);
+  },
 
-  addTeam(payload: { name: string; title: string; email: string; role: Role }) {
+  addTeam(payload: {
+    name: string;
+    title: string;
+    email: string;
+    role: Role;
+    phone?: string;
+    department?: string;
+    bio?: string;
+    photo?: string;
+  }) {
     return action('/team', payload);
+  },
+  updateTeam(
+    id: string,
+    payload: {
+      name: string;
+      title: string;
+      email: string;
+      role: Role;
+      phone?: string;
+      department?: string;
+      bio?: string;
+      photo?: string;
+    },
+  ) {
+    return action(`/team/${id}/update`, payload);
   },
   removeTeam(id: string) {
     return action(`/team/${id}/remove`);
@@ -155,8 +324,39 @@ export const portalApi = {
     owner: string;
     due: string;
     budget: number;
+    stage?: string;
+    priority?: string;
+    contactPerson?: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    businessType?: string;
+    requirements?: string;
+    designNotes?: string;
+    techStack?: string;
   }) {
     return action('/projects', payload);
+  },
+  updateProject(
+    id: number,
+    payload: {
+      name?: string;
+      customer?: string;
+      owner?: string;
+      due?: string;
+      budget?: number;
+      stage?: string;
+      progress?: number;
+      priority?: string;
+      contactPerson?: string;
+      contactPhone?: string;
+      contactEmail?: string;
+      businessType?: string;
+      requirements?: string;
+      designNotes?: string;
+      techStack?: string;
+    },
+  ) {
+    return call<PortalState>('PATCH', `/projects/${id}`, payload);
   },
   moveProject(id: number, direction: 1 | -1) {
     return action(`/projects/${id}/move`, { direction });
@@ -169,6 +369,17 @@ export const portalApi = {
     due: string;
   }) {
     return action('/invoices', payload);
+  },
+  updateInvoice(
+    id: number,
+    payload: {
+      customer: string;
+      description: string;
+      amount: number;
+      due: string;
+    },
+  ) {
+    return action(`/invoices/${id}/update`, payload);
   },
   payInvoice(id: number) {
     return action(`/invoices/${id}/pay`);

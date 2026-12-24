@@ -1,0 +1,433 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  createHmac,
+  randomBytes,
+  randomUUID,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
+import type {
+  CreateProposalDto,
+  PartnerSignInDto,
+  PartnerSignUpDto,
+} from './partners.dto';
+
+export interface PartnerProfile {
+  id: string;
+  organizationName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  partnerType: string;
+  createdAt: string;
+}
+
+interface StoredPartner extends PartnerProfile {
+  passwordHash: string;
+}
+
+export interface PartnerProposalAttachment {
+  name: string;
+  mimeType: string;
+  size: number;
+  dataUrl: string;
+}
+
+export type ProposalStatus = 'Under Review' | 'Approved' | 'Changes Requested';
+
+export interface ProposalMessage {
+  id: string;
+  sender: 'partner' | 'staff';
+  senderName: string;
+  text: string;
+  attachments?: PartnerProposalAttachment[];
+  createdAt: string;
+}
+
+export interface PartnerProposal {
+  id: string;
+  partnerId: string;
+  organizationName: string;
+  contactName: string;
+  email: string;
+  title: string;
+  category: string;
+  summary: string;
+  timeline: string;
+  attachments: PartnerProposalAttachment[];
+  status: ProposalStatus;
+  reviewNote: string;
+  approvedAt: string | null;
+  messages: ProposalMessage[];
+  createdAt: string;
+}
+
+@Injectable()
+export class PartnersService {
+  private readonly partners = new Map<string, StoredPartner>();
+  private readonly proposals: PartnerProposal[] = [];
+  private readonly tokenSecret =
+    process.env.PARTNER_AUTH_SECRET ??
+    process.env.INTERNAL_API_KEY ??
+    'hibret-partner-dev-secret';
+
+  signUp(dto: PartnerSignUpDto): { token: string; partner: PartnerProfile } {
+    const email = dto.email.trim().toLowerCase();
+    if (this.partners.has(email)) {
+      throw new ConflictException(
+        'A partner account with this email already exists. Please sign in.',
+      );
+    }
+
+    const stored: StoredPartner = {
+      id: randomUUID(),
+      organizationName: dto.organizationName.trim(),
+      contactName: dto.contactName.trim(),
+      email,
+      phone: dto.phone.trim(),
+      partnerType: dto.partnerType.trim(),
+      passwordHash: this.hashPassword(dto.password),
+      createdAt: new Date().toISOString(),
+    };
+
+    this.partners.set(email, stored);
+    const partner = this.toProfile(stored);
+    return { token: this.issueToken(partner), partner };
+  }
+
+  signIn(dto: PartnerSignInDto): { token: string; partner: PartnerProfile } {
+    const email = dto.email.trim().toLowerCase();
+    const stored = this.partners.get(email);
+    if (!stored || !this.verifyPassword(dto.password, stored.passwordHash)) {
+      throw new UnauthorizedException('Invalid email or password.');
+    }
+
+    const partner = this.toProfile(stored);
+    return { token: this.issueToken(partner), partner };
+  }
+
+  authenticate(authHeader?: string): PartnerProfile {
+    if (!authHeader?.startsWith('Bearer ')) {
+      throw new UnauthorizedException('Please sign in to continue.');
+    }
+
+    const token = authHeader.slice('Bearer '.length).trim();
+    const [encoded, signature] = token.split('.');
+    if (!encoded || !signature) {
+      throw new UnauthorizedException('Invalid session token.');
+    }
+
+    const expected = createHmac('sha256', this.tokenSecret)
+      .update(encoded)
+      .digest('base64url');
+
+    const sigBuf = Buffer.from(signature);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+      throw new UnauthorizedException('Session expired. Please sign in again.');
+    }
+
+    const payload = JSON.parse(
+      Buffer.from(encoded, 'base64url').toString('utf8'),
+    ) as { email?: string; exp?: number };
+
+    if (!payload.email || !payload.exp || Date.now() > payload.exp) {
+      throw new UnauthorizedException('Session expired. Please sign in again.');
+    }
+
+    const stored = this.partners.get(payload.email);
+    if (!stored) {
+      throw new UnauthorizedException(
+        'Partner session not found. Please sign up or sign in again.',
+      );
+    }
+
+    return this.toProfile(stored);
+  }
+
+  listProposals(partnerId: string): PartnerProposal[] {
+    return this.proposals.filter((item) => item.partnerId === partnerId);
+  }
+
+  listAllProposals(): PartnerProposal[] {
+    return this.proposals;
+  }
+
+  reviewProposal(
+    id: string,
+    status: ProposalStatus,
+    reviewNote?: string,
+  ): PartnerProposal {
+    const proposal = this.proposals.find((item) => item.id === id);
+    if (!proposal) {
+      throw new NotFoundException('Partner proposal not found.');
+    }
+    proposal.status = status;
+    proposal.reviewNote =
+      reviewNote?.trim() ||
+      (status === 'Approved'
+        ? 'Approved! Your Partner Dashboard is now active.'
+        : '');
+    proposal.approvedAt =
+      status === 'Approved' ? new Date().toISOString() : null;
+    return proposal;
+  }
+
+  createProposal(
+    partner: PartnerProfile,
+    dto: CreateProposalDto,
+  ): PartnerProposal {
+    const proposal: PartnerProposal = {
+      id: randomUUID(),
+      partnerId: partner.id,
+      organizationName: partner.organizationName,
+      contactName: partner.contactName,
+      email: partner.email,
+      title: dto.title.trim(),
+      category: dto.category.trim(),
+      summary: dto.summary.trim(),
+      timeline: dto.timeline?.trim() || 'Flexible',
+      attachments: dto.attachments ?? [],
+      status: 'Under Review',
+      reviewNote: '',
+      approvedAt: null,
+      messages: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    proposal.messages.push({
+      id: randomUUID(),
+      sender: 'staff',
+      senderName: 'Hibret AI Assistant',
+      text: this.analyzeProposalDocuments(proposal, proposal.attachments),
+      attachments: [],
+      createdAt: new Date().toISOString(),
+    });
+
+    this.proposals.unshift(proposal);
+    return proposal;
+  }
+
+  updateProposal(
+    partnerId: string,
+    id: string,
+    dto: { title: string; category: string; summary: string; timeline?: string },
+  ): PartnerProposal {
+    const proposal = this.proposals.find(
+      (item) => item.id === id && item.partnerId === partnerId,
+    );
+    if (!proposal) {
+      throw new NotFoundException('Partner proposal not found.');
+    }
+    proposal.title = dto.title.trim();
+    proposal.category = dto.category.trim();
+    proposal.summary = dto.summary.trim();
+    proposal.timeline = dto.timeline?.trim() || 'Flexible';
+    return proposal;
+  }
+
+  addPartnerMessage(
+    partner: PartnerProfile,
+    id: string,
+    text: string,
+    attachments?: PartnerProposalAttachment[],
+  ): PartnerProposal {
+    const proposal = this.proposals.find(
+      (item) => item.id === id && item.partnerId === partner.id,
+    );
+    if (!proposal) {
+      throw new NotFoundException('Partner proposal not found.');
+    }
+    proposal.messages.push({
+      id: randomUUID(),
+      sender: 'partner',
+      senderName: partner.contactName,
+      text: text.trim(),
+      attachments: attachments ?? [],
+      createdAt: new Date().toISOString(),
+    });
+
+    proposal.messages.push({
+      id: randomUUID(),
+      sender: 'staff',
+      senderName: 'Hibret AI Assistant',
+      text: this.replyAsAiAssistant(proposal, text, attachments ?? []),
+      attachments: [],
+      createdAt: new Date().toISOString(),
+    });
+
+    return proposal;
+  }
+
+  addStaffMessage(
+    id: string,
+    senderName: string,
+    text: string,
+    attachments?: PartnerProposalAttachment[],
+  ): PartnerProposal {
+    const proposal = this.proposals.find((item) => item.id === id);
+    if (!proposal) {
+      throw new NotFoundException('Partner proposal not found.');
+    }
+    proposal.messages.push({
+      id: randomUUID(),
+      sender: 'staff',
+      senderName: senderName.trim() || 'Hibret Team',
+      text: text.trim(),
+      attachments: attachments ?? [],
+      createdAt: new Date().toISOString(),
+    });
+    return proposal;
+  }
+
+  private toProfile(stored: StoredPartner): PartnerProfile {
+    const { passwordHash: _ignored, ...profile } = stored;
+    return profile;
+  }
+
+  private hashPassword(password: string): string {
+    const salt = randomBytes(16).toString('hex');
+    const derived = scryptSync(password, salt, 64).toString('hex');
+    return `${salt}:${derived}`;
+  }
+
+  private verifyPassword(password: string, storedHash: string): boolean {
+    const [salt, keyHex] = storedHash.split(':');
+    if (!salt || !keyHex) return false;
+    const derived = scryptSync(password, salt, 64);
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    return derived.length === keyBuf.length && timingSafeEqual(derived, keyBuf);
+  }
+
+  private issueToken(partner: PartnerProfile): string {
+    const payload = {
+      sub: partner.id,
+      email: partner.email,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    };
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString(
+      'base64url',
+    );
+    const signature = createHmac('sha256', this.tokenSecret)
+      .update(encoded)
+      .digest('base64url');
+    return `${encoded}.${signature}`;
+  }
+
+  private extractReadableText(att: PartnerProposalAttachment): string {
+    const commaIdx = att.dataUrl.indexOf(',');
+    if (commaIdx < 0) return '';
+    const base64 = att.dataUrl.slice(commaIdx + 1);
+    try {
+      const buf = Buffer.from(base64, 'base64');
+      if (
+        att.mimeType.startsWith('text/') ||
+        att.name.endsWith('.txt') ||
+        att.name.endsWith('.md') ||
+        att.name.endsWith('.csv')
+      ) {
+        return buf.toString('utf8').replace(/\s+/g, ' ').trim().slice(0, 220);
+      }
+      if (att.mimeType === 'application/pdf' || att.name.endsWith('.pdf')) {
+        const raw = buf.toString('latin1');
+        const matches = raw.match(/\(([^()]{4,120})\)/g) ?? [];
+        const text = matches
+          .map((m) => m.slice(1, -1))
+          .filter((s) => /[a-zA-Z]{3,}/.test(s))
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return text.slice(0, 220);
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  }
+
+  private recommendStack(haystack: string): string {
+    const lower = haystack.toLowerCase();
+    if (/inventory|stock|warehouse|pharmacy|pos/.test(lower)) {
+      return 'Multi-Warehouse & POS Inventory (Next.js + NestJS + PostgreSQL with barcode & low-stock alerts)';
+    }
+    if (/cargo|logistic|shipment|fleet|delivery|freight/.test(lower)) {
+      return 'Cargo & Logistics Suite (Waybills, Dispatch Board, Live Shipment Tracking & Branch Manifests)';
+    }
+    if (/ecommerce|e-commerce|shop|store|cart|payment/.test(lower)) {
+      return 'E-commerce Storefront & Local Payment Gateway Integration';
+    }
+    return 'Custom Web & API Integration (Next.js + NestJS + PostgreSQL)';
+  }
+
+  private analyzeProposalDocuments(
+    proposal: PartnerProposal,
+    files: PartnerProposalAttachment[],
+  ): string {
+    const pdfCount = files.filter(
+      (f) => f.mimeType === 'application/pdf' || f.name.endsWith('.pdf'),
+    ).length;
+    const imgCount = files.filter((f) => f.mimeType.startsWith('image/')).length;
+    const docCount = files.length - pdfCount - imgCount;
+
+    const extracted = files
+      .map((f) => ({ name: f.name, excerpt: this.extractReadableText(f) }))
+      .filter((item) => item.excerpt.length > 0);
+
+    const fileSummary =
+      files.length > 0
+        ? `Received ${files.length} file(s) (${pdfCount} PDF, ${imgCount} image, ${docCount} doc): ${files
+            .map((f) => `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`)
+            .join(', ')}.`
+        : 'No files attached yet — you can attach a PDF proposal or UI mockup anytime.';
+
+    const excerptLine =
+      extracted.length > 0
+        ? `\nDocument Insight: "${extracted[0].excerpt}..."`
+        : '';
+
+    const recommendation = this.recommendStack(
+      `${proposal.title} ${proposal.category} ${proposal.summary}`,
+    );
+
+    return [
+      `AI Document Analysis for "${proposal.title}" (${proposal.organizationName}):`,
+      `• Files: ${fileSummary}${excerptLine}`,
+      `• Recommended Architecture: ${recommendation}.`,
+      `• Timeline & Status: ${proposal.timeline} · Currently ${proposal.status}.`,
+      `Ask me any question about integration, timeline, or attach updated PDFs/images here!`,
+    ].join('\n');
+  }
+
+  private replyAsAiAssistant(
+    proposal: PartnerProposal,
+    text: string,
+    files: PartnerProposalAttachment[],
+  ): string {
+    if (files.length > 0) {
+      return this.analyzeProposalDocuments(proposal, files);
+    }
+
+    const q = text.toLowerCase();
+    if (/meet|call|phone|contact|office|visit|person/.test(q)) {
+      return `Great! Our co-founders Tibebu & Mequannt are available to meet. You can reach us directly at 0920 267 834 or tibe13d2144@gmail.com, and our team will also confirm a slot right here in chat.`;
+    }
+    if (/status|approv|review|when|timeline/.test(q)) {
+      return `Your proposal "${proposal.title}" is currently ${proposal.status} (Target timeline: ${proposal.timeline}). Once approved, all milestones and team collaboration remain active here.`;
+    }
+    if (/system|built|develop|product|have|service|software/.test(q)) {
+      return `Hibret Software Solutions has developed:\n• Different Inventory Systems (Retail POS, Multi-Warehouse, Pharmacy & Expiry Alerts)\n• Cargo & Logistics Management System (Waybills, Dispatch, Live Tracking)\n• E-commerce Applications (Catalog, Cart, Local Payment Gateway)\n• Custom Web Development, ERP & QR Menu Systems.\nWhich one fits "${proposal.title}"?`;
+    }
+    if (/api|tech|stack|integrat|payment|database/.test(q)) {
+      const rec = this.recommendStack(
+        `${proposal.title} ${proposal.category} ${proposal.summary} ${text}`,
+      );
+      return `For "${proposal.title}", Hibret recommends: ${rec}. We provide REST APIs, PostgreSQL schemas, and local payment gateway integrations.`;
+    }
+    return `Thanks for your message regarding "${proposal.title}" (${proposal.status}). Our AI Assistant logged your note and our engineering team (${proposal.category}) will follow up shortly. Feel free to attach PDFs or images anytime!`;
+  }
+}

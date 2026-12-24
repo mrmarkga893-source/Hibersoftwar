@@ -25,16 +25,22 @@ import {
 } from './portal.types';
 import {
   AddCustomerDto,
+  AddDevelopedDto,
   AddFeatureDto,
   AddInvoiceDto,
+  AddJobDto,
   AddMediaDto,
+  AddNavLinkDto,
+  AddNewsDto,
   AddNoteDto,
+  AddPartnerDto,
   AddProjectDto,
   AddTeamDto,
   LoginDto,
   MoveProjectDto,
   PublishTextDto,
   UpdatePipelineDto,
+  UpdateProjectDto,
 } from './portal.dto';
 
 const STAGES = ['Planning', 'Building', 'Testing', 'Delivered'];
@@ -307,6 +313,291 @@ export class PortalService implements OnModuleInit {
     return this.publish(user);
   }
 
+  addNavLink(authorization: string | undefined, dto: AddNavLinkDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = (this.data.navLinks ??= []);
+    list.push({
+      id: randomUUID(),
+      label: dto.label.trim(),
+      href: dto.href.trim(),
+      website: true,
+    });
+    this.log('site', `Nav link added: ${dto.label.trim()}`);
+    return this.publish(user);
+  }
+
+  toggleNavLink(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const item = (this.data.navLinks ?? []).find((link) => link.id === id);
+    if (!item) throw new NotFoundException('Navigation link not found.');
+    item.website = !item.website;
+    this.log('site', `${item.label}${item.website ? ' shown in header' : ' hidden from header'}`);
+    return this.publish(user);
+  }
+
+  updateNavLink(
+    authorization: string | undefined,
+    id: string,
+    dto: AddNavLinkDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const item = (this.data.navLinks ?? []).find((link) => link.id === id);
+    if (!item) throw new NotFoundException('Navigation link not found.');
+    item.label = dto.label.trim();
+    item.href = dto.href.trim();
+    this.log('site', `Nav link updated: ${item.label}`);
+    return this.publish(user);
+  }
+
+  removeNavLink(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = this.data.navLinks ?? [];
+    const index = list.findIndex((link) => link.id === id);
+    if (index < 0) throw new NotFoundException('Navigation link not found.');
+    const [removed] = list.splice(index, 1);
+    this.log('site', `Nav link removed: ${removed.label}`);
+    return this.publish(user);
+  }
+
+  addDeveloped(authorization: string | undefined, dto: AddDevelopedDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = (this.data.developed ??= []);
+    const highlights = (dto.highlightsText ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const stack = (dto.stackText ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    list.push({
+      id: randomUUID(),
+      badge: dto.badge.trim(),
+      title: dto.title.trim(),
+      subtitle: dto.subtitle.trim(),
+      icon: dto.icon?.trim() || 'Package',
+      accent: dto.accent?.trim() || '#2f5bff',
+      image: dto.image?.trim() || '',
+      demoUrl: dto.demoUrl?.trim() || '',
+      highlights,
+      stack,
+      categoryFilter: dto.categoryFilter?.trim() || 'All',
+      website: true,
+    });
+    this.log('site', `Developed system added: ${dto.title.trim()}`);
+    return this.publish(user);
+  }
+
+  toggleDeveloped(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const item = (this.data.developed ?? []).find((entry) => entry.id === id);
+    if (!item) throw new NotFoundException('Developed system not found.');
+    item.website = !item.website;
+    this.log('site', `${item.title}${item.website ? ' shown on website' : ' hidden from website'}`);
+    return this.publish(user);
+  }
+
+  removeDeveloped(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = this.data.developed ?? [];
+    const index = list.findIndex((entry) => entry.id === id);
+    if (index < 0) throw new NotFoundException('Developed system not found.');
+    const [removed] = list.splice(index, 1);
+    this.log('site', `Developed system removed: ${removed.title}`);
+    return this.publish(user);
+  }
+
+  addPartner(authorization: string | undefined, dto: AddPartnerDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = (this.data.partners ??= []);
+    const highlights = (dto.highlightsText ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    list.push({
+      id: randomUUID(),
+      name: dto.name.trim(),
+      category: dto.category.trim(),
+      description: dto.description.trim(),
+      icon: dto.icon?.trim() || 'Building2',
+      highlights,
+      website: true,
+    });
+    this.log('site', `Partner added: ${dto.name.trim()}`);
+    return this.publish(user);
+  }
+
+  togglePartner(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const item = (this.data.partners ?? []).find((entry) => entry.id === id);
+    if (!item) throw new NotFoundException('Partner not found.');
+    item.website = !item.website;
+    this.log('site', `${item.name}${item.website ? ' shown on website' : ' hidden from website'}`);
+    return this.publish(user);
+  }
+
+  updatePartner(
+    authorization: string | undefined,
+    id: string,
+    dto: AddPartnerDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    const item = (this.data.partners ?? []).find((entry) => entry.id === id);
+    if (!item) throw new NotFoundException('Partner not found.');
+    item.name = dto.name.trim();
+    item.category = dto.category.trim();
+    item.description = dto.description.trim();
+    item.icon = dto.icon?.trim() || item.icon;
+    if (dto.highlightsText !== undefined) {
+      item.highlights = dto.highlightsText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+    this.log('site', `Partner updated: ${item.name}`);
+    return this.publish(user);
+  }
+
+  removePartner(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const list = this.data.partners ?? [];
+    const index = list.findIndex((entry) => entry.id === id);
+    if (index < 0) throw new NotFoundException('Partner not found.');
+    const [removed] = list.splice(index, 1);
+    this.log('site', `Partner removed: ${removed.name}`);
+    return this.publish(user);
+  }
+
+  getPartnerProposals(authorization: string | undefined) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    return this.websiteSync.fetchPartnerProposals();
+  }
+
+  async reviewPartnerProposal(
+    authorization: string | undefined,
+    id: string,
+    status: 'Approved' | 'Changes Requested' | 'Under Review',
+    reviewNote?: string,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'site');
+    const updated = await this.websiteSync.reviewPartnerProposal(
+      id,
+      status,
+      reviewNote,
+    );
+    this.log('site', `Partner proposal ${status.toLowerCase()}`);
+    await this.save();
+    return updated;
+  }
+
+  async sendPartnerChatMessage(
+    authorization: string | undefined,
+    id: string,
+    text: string,
+    attachments?: { name: string; mimeType: string; size: number; dataUrl: string }[],
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    return this.websiteSync.sendPartnerChatMessage(
+      id,
+      user.name,
+      text,
+      attachments,
+    );
+  }
+
+  addNews(authorization: string | undefined, dto: AddNewsDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'news');
+    const list = (this.data.whatsNew ??= []);
+    list.unshift({
+      id: randomUUID(),
+      title: dto.title.trim(),
+      category: dto.category.trim(),
+      summary: dto.summary.trim(),
+      image: dto.image?.trim() || '',
+      linkUrl: dto.linkUrl?.trim() || '',
+      date: this.stamp(),
+      website: true,
+    });
+    this.log('news', `Posted What's New: ${dto.title.trim()}`);
+    return this.publish(user);
+  }
+
+  toggleNews(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'news');
+    const item = (this.data.whatsNew ?? []).find((entry) => entry.id === id);
+    if (!item) throw new NotFoundException('News item not found.');
+    item.website = !item.website;
+    this.log('news', `${item.title}${item.website ? ' shown on website' : ' hidden from website'}`);
+    return this.publish(user);
+  }
+
+  removeNews(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'news');
+    const list = this.data.whatsNew ?? [];
+    const index = list.findIndex((entry) => entry.id === id);
+    if (index < 0) throw new NotFoundException('News item not found.');
+    const [removed] = list.splice(index, 1);
+    this.log('news', `Removed What's New: ${removed.title}`);
+    return this.publish(user);
+  }
+
+  addJob(authorization: string | undefined, dto: AddJobDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'app');
+    const list = (this.data.jobs ??= []);
+    list.unshift({
+      id: randomUUID(),
+      title: dto.title.trim(),
+      department: dto.department.trim(),
+      type: dto.type.trim(),
+      location: dto.location.trim(),
+      description: dto.description.trim(),
+      website: true,
+    });
+    this.log('app', `Posted job: ${dto.title.trim()}`);
+    return this.publish(user);
+  }
+
+  toggleJob(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'app');
+    const item = (this.data.jobs ?? []).find((entry) => entry.id === id);
+    if (!item) throw new NotFoundException('Job not found.');
+    item.website = !item.website;
+    this.log('app', `${item.title}${item.website ? ' shown on website' : ' hidden from website'}`);
+    return this.publish(user);
+  }
+
+  removeJob(authorization: string | undefined, id: string) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'app');
+    const list = this.data.jobs ?? [];
+    const index = list.findIndex((entry) => entry.id === id);
+    if (index < 0) throw new NotFoundException('Job not found.');
+    const [removed] = list.splice(index, 1);
+    this.log('app', `Removed job: ${removed.title}`);
+    return this.publish(user);
+  }
+
   // ---------- team ----------
 
   addTeam(authorization: string | undefined, dto: AddTeamDto) {
@@ -322,9 +613,45 @@ export class PortalService implements OnModuleInit {
       title: dto.title.trim(),
       role: dto.role as Role,
       email,
+      phone: dto.phone?.trim() || '',
+      department: dto.department?.trim() || '',
+      bio: dto.bio?.trim() || '',
+      photo: dto.photo?.trim() || '',
       website: true,
     });
     this.log('team', `${dto.name.trim()} added as ${dto.role}`);
+    return this.publish(user);
+  }
+
+  updateTeam(authorization: string | undefined, id: string, dto: AddTeamDto) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'team');
+    const target = this.data.team.find((member) => member.id === id);
+    if (!target) throw new NotFoundException('Team member not found.');
+
+    const email = dto.email.trim().toLowerCase();
+    const existing = this.findTeamByEmail(email);
+    if (existing && existing.id !== id) {
+      throw new ConflictException('That email is already in the team.');
+    }
+
+    target.name = dto.name.trim();
+    target.title = dto.title.trim();
+    target.email = email;
+    target.role = dto.role as Role;
+    target.phone = dto.phone?.trim() ?? target.phone ?? '';
+    target.department = dto.department?.trim() ?? target.department ?? '';
+    target.bio = dto.bio?.trim() ?? target.bio ?? '';
+    if (dto.photo) {
+      target.photo = dto.photo.trim();
+    }
+
+    if (user.email === target.email) {
+      user.name = target.name;
+      user.role = target.role;
+    }
+
+    this.log('team', `${target.name} updated`);
     return this.publish(user);
   }
 
@@ -486,18 +813,71 @@ export class PortalService implements OnModuleInit {
     if (!this.data.customers.some((customer) => customer.name === dto.customer)) {
       throw new BadRequestException('Add a customer first.');
     }
+    const stageIdx = dto.stage ? STAGES.indexOf(dto.stage) : 0;
+    const resolvedStage = stageIdx >= 0 ? STAGES[stageIdx] : 'Planning';
+    const resolvedProgress = stageIdx >= 0 ? STAGE_PROGRESS[stageIdx] : 10;
     this.data.counters.project += 1;
     this.data.projects.push({
       id: this.data.counters.project,
       name: dto.name.trim(),
       customer: dto.customer,
-      stage: 'Planning',
-      progress: 10,
+      stage: resolvedStage,
+      progress: resolvedProgress,
       due: dto.due,
       owner: dto.owner?.trim() ?? '',
       budget: dto.budget ?? 0,
+      priority: dto.priority?.trim() || 'Standard',
+      contactPerson: dto.contactPerson?.trim() ?? '',
+      contactPhone: dto.contactPhone?.trim() ?? '',
+      contactEmail: dto.contactEmail?.trim() ?? '',
+      businessType: dto.businessType?.trim() ?? '',
+      requirements: dto.requirements?.trim() ?? '',
+      designNotes: dto.designNotes?.trim() ?? '',
+      techStack: dto.techStack?.trim() ?? '',
     });
-    this.log('prj', `Project added: ${dto.name.trim()}`);
+    this.log('prj', `Project registered: ${dto.name.trim()}`);
+    return this.persist(user);
+  }
+
+  updateProject(
+    authorization: string | undefined,
+    id: number,
+    dto: UpdateProjectDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prj');
+    const project = this.data.projects.find((item) => item.id === id);
+    if (!project) throw new NotFoundException('Project not found.');
+    if (dto.name !== undefined) project.name = dto.name.trim();
+    if (dto.customer !== undefined) project.customer = dto.customer.trim();
+    if (dto.owner !== undefined) project.owner = dto.owner.trim();
+    if (dto.due !== undefined) project.due = dto.due;
+    if (dto.budget !== undefined) project.budget = dto.budget;
+    if (dto.stage !== undefined && STAGES.includes(dto.stage)) {
+      project.stage = dto.stage;
+      if (dto.progress === undefined) {
+        const idx = STAGES.indexOf(dto.stage);
+        if (idx >= 0) project.progress = STAGE_PROGRESS[idx];
+      }
+    }
+    if (dto.progress !== undefined) {
+      project.progress = Math.max(0, Math.min(100, dto.progress));
+    }
+    if (dto.priority !== undefined) project.priority = dto.priority.trim();
+    if (dto.contactPerson !== undefined)
+      project.contactPerson = dto.contactPerson.trim();
+    if (dto.contactPhone !== undefined)
+      project.contactPhone = dto.contactPhone.trim();
+    if (dto.contactEmail !== undefined)
+      project.contactEmail = dto.contactEmail.trim();
+    if (dto.businessType !== undefined)
+      project.businessType = dto.businessType.trim();
+    if (dto.requirements !== undefined)
+      project.requirements = dto.requirements.trim();
+    if (dto.designNotes !== undefined)
+      project.designNotes = dto.designNotes.trim();
+    if (dto.techStack !== undefined) project.techStack = dto.techStack.trim();
+    this.log('prj', `Project updated: ${project.name}`);
     return this.persist(user);
   }
 
@@ -540,6 +920,26 @@ export class PortalService implements OnModuleInit {
       paid: false,
     });
     this.log('pay', `${number} created for ${dto.customer}`);
+    return this.persist(user);
+  }
+
+  updateInvoice(
+    authorization: string | undefined,
+    id: number,
+    dto: AddInvoiceDto,
+  ) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'pay');
+    const invoice = this.data.invoices.find((item) => item.id === id);
+    if (!invoice) throw new NotFoundException('Invoice not found.');
+    if (invoice.paid) {
+      throw new BadRequestException('Paid invoices cannot be edited.');
+    }
+    invoice.customer = dto.customer.trim();
+    invoice.description = dto.description.trim();
+    invoice.amount = dto.amount;
+    invoice.due = dto.due;
+    this.log('pay', `${invoice.number} updated`);
     return this.persist(user);
   }
 

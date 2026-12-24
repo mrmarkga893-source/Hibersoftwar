@@ -59,3 +59,156 @@ export function saveNotification(payload: {
 }): Promise<SaveResult> {
   return post<SaveResult>('/api/notifications', payload);
 }
+
+export interface PartnerProfile {
+  id: string;
+  organizationName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  partnerType: string;
+  createdAt: string;
+}
+
+export interface PartnerProposalAttachment {
+  name: string;
+  mimeType: string;
+  size: number;
+  dataUrl: string;
+}
+
+export interface ProposalMessage {
+  id: string;
+  sender: 'partner' | 'staff';
+  senderName: string;
+  text: string;
+  attachments?: PartnerProposalAttachment[];
+  createdAt: string;
+}
+
+export interface PartnerProposal {
+  id: string;
+  partnerId: string;
+  organizationName: string;
+  title: string;
+  category: string;
+  summary: string;
+  timeline: string;
+  attachments: PartnerProposalAttachment[];
+  status: 'Under Review' | 'Approved' | 'Changes Requested';
+  reviewNote?: string;
+  approvedAt?: string | null;
+  messages?: ProposalMessage[];
+  createdAt: string;
+}
+
+export interface PartnerAuthResponse {
+  token: string;
+  partner: PartnerProfile;
+}
+
+async function requestWithAuth<T>(
+  path: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(init.headers ?? {}),
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let message = 'The request could not be completed.';
+      try {
+        const data = (await response.json()) as { message?: string | string[] };
+        if (Array.isArray(data.message)) message = data.message.join(', ');
+        else if (data.message) message = data.message;
+      } catch {
+        // Keep generic message.
+      }
+      throw new Error(message);
+    }
+
+    return (await response.json()) as T;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+export function partnerSignUp(payload: {
+  organizationName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  partnerType: string;
+  password: string;
+}): Promise<PartnerAuthResponse> {
+  return post<PartnerAuthResponse>('/api/partners/signup', payload);
+}
+
+export function partnerSignIn(payload: {
+  email: string;
+  password: string;
+}): Promise<PartnerAuthResponse> {
+  return post<PartnerAuthResponse>('/api/partners/signin', payload);
+}
+
+export function getPartnerWorkspace(token: string): Promise<{
+  partner: PartnerProfile;
+  proposals: PartnerProposal[];
+}> {
+  return requestWithAuth('/api/partners/me', token, { method: 'GET' });
+}
+
+export function submitPartnerProposal(
+  token: string,
+  payload: {
+    title: string;
+    category: string;
+    summary: string;
+    timeline?: string;
+    attachments: PartnerProposalAttachment[];
+  },
+): Promise<PartnerProposal> {
+  return requestWithAuth('/api/partners/proposals', token, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePartnerProposal(
+  token: string,
+  id: string,
+  payload: {
+    title: string;
+    category: string;
+    summary: string;
+    timeline?: string;
+  },
+): Promise<PartnerProposal> {
+  return requestWithAuth(`/api/partners/proposals/${id}/update`, token, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function sendPartnerProposalMessage(
+  token: string,
+  id: string,
+  text: string,
+  attachments: PartnerProposalAttachment[] = [],
+): Promise<PartnerProposal> {
+  return requestWithAuth(`/api/partners/proposals/${id}/messages`, token, {
+    method: 'POST',
+    body: JSON.stringify({ text, attachments }),
+  });
+}

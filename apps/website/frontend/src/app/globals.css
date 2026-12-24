@@ -137,7 +137,7 @@
   }
 
   .links {
-    @apply flex gap-[1.3rem] text-[0.92rem];
+    @apply flex gap-[1rem] text-[0.9rem];
   }
 
   .links a:hover,

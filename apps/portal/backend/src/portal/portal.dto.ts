@@ -1,4 +1,7 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEmail,
   IsIn,
   IsInt,
@@ -9,6 +12,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import { ROLE_NAMES, type Role } from './portal.types';
 
@@ -72,6 +76,26 @@ export class AddTeamDto {
 
   @IsIn(ROLE_NAMES)
   role!: Role;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  department?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(800)
+  bio?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000000)
+  photo?: string;
 }
 
 export class UpdatePipelineDto {
@@ -133,6 +157,129 @@ export class AddProjectDto {
   @IsNumber()
   @Min(0)
   budget?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  stage?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  priority?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactPerson?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  contactPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  businessType?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  requirements?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  designNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  techStack?: string;
+}
+
+export class UpdateProjectDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  customer?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  owner?: string;
+
+  @IsOptional()
+  @Matches(DATE)
+  due?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  budget?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  stage?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  progress?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  priority?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactPerson?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  contactPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  businessType?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  requirements?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  designNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  techStack?: string;
 }
 
 export class MoveProjectDto {
@@ -157,4 +304,193 @@ export class AddInvoiceDto {
 
   @Matches(DATE)
   due!: string;
+}
+
+export class AddNavLinkDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  label!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  href!: string;
+}
+
+export class AddDevelopedDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  badge!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(600)
+  subtitle!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  accent?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000000)
+  image?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  demoUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1200)
+  highlightsText?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  stackText?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  categoryFilter?: string;
+}
+
+export class AddPartnerDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  name!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  category!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(600)
+  description!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(800)
+  highlightsText?: string;
+}
+
+export class ReviewPartnerProposalDto {
+  @IsIn(['Approved', 'Changes Requested', 'Under Review'])
+  status!: 'Approved' | 'Changes Requested' | 'Under Review';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reviewNote?: string;
+}
+
+export class ChatAttachmentDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  name!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  mimeType!: string;
+
+  @IsNumber()
+  @Min(0)
+  size!: number;
+
+  @IsString()
+  @MinLength(1)
+  dataUrl!: string;
+}
+
+export class SendPartnerChatDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  text?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @ValidateNested({ each: true })
+  @Type(() => ChatAttachmentDto)
+  attachments?: ChatAttachmentDto[];
+}
+
+export class AddNewsDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  category!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1200)
+  summary!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000000)
+  image?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  linkUrl?: string;
+}
+
+export class AddJobDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  department!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  type!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  location!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  description!: string;
 }

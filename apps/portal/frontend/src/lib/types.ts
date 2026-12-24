@@ -1,8 +1,15 @@
-export type Role = 'Admin' | 'Sales Manager' | 'Trainer' | 'Content Editor';
+export type Role =
+  | 'Admin'
+  | 'Co-Founder'
+  | 'Sales Manager'
+  | 'Trainer'
+  | 'Content Editor';
 
 export type ViewKey =
   | 'dash'
   | 'site'
+  | 'prt'
+  | 'news'
   | 'team'
   | 'stu'
   | 'app'
@@ -19,6 +26,10 @@ export interface TeamMember {
   title: string;
   role: Role;
   email: string;
+  phone?: string;
+  department?: string;
+  bio?: string;
+  photo?: string;
   website: boolean;
 }
 
@@ -52,11 +63,75 @@ export interface LogEntry {
   at: string;
 }
 
+export type TextSection =
+  | 'header'
+  | 'hero'
+  | 'developed'
+  | 'services'
+  | 'vision'
+  | 'partners'
+  | 'contact'
+  | 'footer';
+
 export interface TextBlock {
   id: string;
+  section?: TextSection;
   title: string;
   value: string;
   published: string;
+}
+
+export interface NavLinkItem {
+  id: string;
+  href: string;
+  label: string;
+  website: boolean;
+}
+
+export interface DevelopedItem {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  accent: string;
+  image?: string;
+  demoUrl?: string;
+  highlights: string[];
+  stack: string[];
+  categoryFilter: string;
+  website: boolean;
+}
+
+export interface PartnerItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  icon: string;
+  highlights: string[];
+  website: boolean;
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  category: string;
+  summary: string;
+  image?: string;
+  linkUrl?: string;
+  date: string;
+  website: boolean;
+}
+
+export interface JobItem {
+  id: string;
+  title: string;
+  department: string;
+  type: string;
+  location: string;
+  description: string;
+  website: boolean;
 }
 
 export interface MediaItem {
@@ -91,6 +166,14 @@ export interface Project {
   due: string;
   owner: string;
   budget: number;
+  priority?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  businessType?: string;
+  requirements?: string;
+  designNotes?: string;
+  techStack?: string;
 }
 
 export interface Invoice {
@@ -108,6 +191,11 @@ export interface PortalData {
   pipelines: Record<PipelineKind, Pipeline>;
   log: LogEntry[];
   texts: TextBlock[];
+  navLinks?: NavLinkItem[];
+  developed?: DevelopedItem[];
+  partners?: PartnerItem[];
+  whatsNew?: NewsItem[];
+  jobs?: JobItem[];
   media: MediaItem[];
   features: Feature[];
   customers: Customer[];

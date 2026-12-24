@@ -8,6 +8,7 @@ import {
   CONTACT_PHONE_HREF,
 } from '@/content/site';
 import { Icon } from '@/components/ui/Icon';
+import { WebsiteChatbot } from '@/features/chat/WebsiteChatbot';
 
 function phoneHref(display: string): string {
   const digits = display.replace(/[^\d+]/g, '');
@@ -64,6 +65,8 @@ export function Chrome() {
           Plan
         </a>
       </nav>
+
+      <WebsiteChatbot />
 
       <a className="top" href="#top" aria-label="Back to top">
         <Icon name="ArrowUp" />

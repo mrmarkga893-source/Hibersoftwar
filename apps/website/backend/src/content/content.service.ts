@@ -73,11 +73,69 @@ export class ContentService implements OnModuleInit {
   private clean(source: SyncContentDto): SiteContent {
     const next = emptyContent();
     next.texts = {
+      brandName: source.texts?.brandName ?? '',
+      brandTagline: source.texts?.brandTagline ?? '',
+      headerCta: source.texts?.headerCta ?? '',
+      heroBadge: source.texts?.heroBadge ?? '',
       heroHeadline: source.texts?.heroHeadline ?? '',
       heroIntro: source.texts?.heroIntro ?? '',
       announcement: source.texts?.announcement ?? '',
+      developedHeading: source.texts?.developedHeading ?? '',
+      developedIntro: source.texts?.developedIntro ?? '',
+      servicesHeading: source.texts?.servicesHeading ?? '',
+      servicesIntro: source.texts?.servicesIntro ?? '',
+      visionHeading: source.texts?.visionHeading ?? '',
+      visionIntro: source.texts?.visionIntro ?? '',
+      partnersHeading: source.texts?.partnersHeading ?? '',
+      partnersIntro: source.texts?.partnersIntro ?? '',
+      partnersCta: source.texts?.partnersCta ?? '',
       contactPhone: source.texts?.contactPhone ?? '',
+      contactEmail: source.texts?.contactEmail ?? '',
+      footerTagline: source.texts?.footerTagline ?? '',
     };
+    next.navLinks = (source.navLinks ?? []).map((link) => ({
+      id: link.id,
+      href: link.href,
+      label: link.label,
+    }));
+    next.developed = (source.developed ?? []).map((item) => ({
+      id: item.id,
+      badge: item.badge,
+      title: item.title,
+      subtitle: item.subtitle,
+      icon: item.icon,
+      accent: item.accent,
+      image: item.image ?? '',
+      demoUrl: item.demoUrl ?? '',
+      highlights: [...(item.highlights ?? [])],
+      stack: [...(item.stack ?? [])],
+      categoryFilter: item.categoryFilter,
+    }));
+    next.partners = (source.partners ?? []).map((partner) => ({
+      id: partner.id,
+      name: partner.name,
+      category: partner.category,
+      description: partner.description,
+      icon: partner.icon,
+      highlights: [...(partner.highlights ?? [])],
+    }));
+    next.whatsNew = (source.whatsNew ?? []).map((item) => ({
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      summary: item.summary,
+      image: item.image ?? '',
+      linkUrl: item.linkUrl ?? '',
+      date: item.date,
+    }));
+    next.jobs = (source.jobs ?? []).map((job) => ({
+      id: job.id,
+      title: job.title,
+      department: job.department,
+      type: job.type,
+      location: job.location,
+      description: job.description,
+    }));
     next.services = (source.services ?? []).map((service) => ({
       title: service.title,
       description: service.description,
@@ -86,6 +144,9 @@ export class ContentService implements OnModuleInit {
     next.team = (source.team ?? []).map((member) => ({
       name: member.name,
       title: member.title,
+      photo: member.photo ?? '',
+      bio: member.bio ?? '',
+      department: member.department ?? '',
     }));
     next.images = (source.images ?? []).map((image) => ({
       id: image.id,

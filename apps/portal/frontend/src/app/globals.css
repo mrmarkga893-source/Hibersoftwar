@@ -74,3 +74,55 @@
     @apply size-[1.15em] shrink-0 align-[-0.2em];
   }
 }
+
+html.dark {
+  color-scheme: dark;
+  --color-page: #0b1120;
+  --color-ink: #f1f5f9;
+  --color-mute: #94a3b8;
+  --color-line: #1e293b;
+  --color-brand: #4f75ff;
+  --color-tint: #172554;
+  --color-warn-bg: #422006;
+  --color-warn-ink: #fcd34d;
+  --color-ok-bg: #052e16;
+  --color-ok-ink: #4ade80;
+  --color-danger-bg: #450a0a;
+  --color-danger-ink: #fca5a5;
+}
+
+html.dark .bg-white,
+html.dark .bg-surface {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-\[\#f4f7fc\],
+html.dark .bg-\[\#f8faff\],
+html.dark .bg-\[\#f0f2f5\] {
+  background-color: #162033 !important;
+}
+
+html.dark .bg-\[\#efeae2\] {
+  background-color: #0d1624 !important;
+}
+
+html.dark .bg-\[\#d9fdd3\] {
+  background-color: #064e3b !important;
+  color: #ecfdf5 !important;
+}
+
+html.dark .bg-gradient-to-r.from-white {
+  background-image: linear-gradient(to right, #111827, #131f38, #172554) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  border-color: #273549 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark tr:hover {
+  background-color: rgba(30, 41, 59, 0.55) !important;
+}

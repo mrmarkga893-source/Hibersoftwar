@@ -13,7 +13,7 @@ export function Hero() {
         <div>
           <span className="chip">
             <span className="dot" />
-            Accepting new projects
+            {texts.heroBadge || 'Accepting new projects'}
           </span>{' '}
           <a className="promo" href="#academy">
             {texts.announcement || 'Explore our training courses'}

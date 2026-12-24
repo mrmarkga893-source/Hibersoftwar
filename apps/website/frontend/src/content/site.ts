@@ -3,15 +3,17 @@ export const CONTACT_PHONE_DISPLAY = '0920 267 834';
 export const CONTACT_PHONE_HREF = 'tel:+251920267834';
 
 export const NAV_LINKS = [
+  { href: '#whats-new', label: "What's New" },
   { href: '#finder', label: 'Work' },
   { href: '#services', label: 'Services' },
   { href: '#planner', label: 'Planner' },
-  { href: '#partners', label: 'Industries' },
+  { href: '#hope', label: 'Industries' },
   { href: '#vision', label: 'Vision' },
   { href: '#team', label: 'Team' },
   { href: '#join', label: 'Careers' },
   { href: '#academy', label: 'Academy' },
   { href: '#contact', label: 'Contact' },
+  { href: '#partners', label: 'Partners' },
 ];
 
 export const HERO_STATS = [
@@ -224,7 +226,17 @@ export const PROJECTS: Project[] = [
     title: 'Restaurant Management System',
     description:
       'Tables, kitchen orders, recipes, stock and daily sales reports in one place.',
-    stack: ['Next.js', 'NestJS', 'PostgreSQL', 'REST API'],
+    stack: [
+      'Next.js',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'Prisma',
+      'Redis',
+      'REST API',
+    ],
     client: 'Restaurants',
     icon: 'UtensilsCrossed',
     thumb: 'g1',
@@ -248,7 +260,17 @@ export const PROJECTS: Project[] = [
     title: 'Full ERP System & Customization',
     description:
       'Finance, purchasing, stock, HR and reports in one ERP that is shaped around your workflow.',
-    stack: ['Next.js', 'NestJS', 'PostgreSQL', 'REST API'],
+    stack: [
+      'Next.js',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'Prisma',
+      'Redis',
+      'REST API',
+    ],
     client: 'Growing businesses',
     icon: 'Layers',
     thumb: 'g3',
@@ -265,6 +287,40 @@ export const PROJECTS: Project[] = [
     icon: 'Package',
     thumb: 'g0',
     year: '2025',
+  },
+  {
+    id: 'warehouse-inventory',
+    category: 'ERP & Inventory',
+    title: 'Multi-Warehouse & Wholesale Inventory',
+    description:
+      'Manage multiple branches, stock transfers, batch numbers and supplier ledgers in real time.',
+    stack: [
+      'Next.js',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'Prisma',
+      'Redis',
+      'REST API',
+    ],
+    client: 'Distributors & wholesalers',
+    icon: 'Layers',
+    thumb: 'g1',
+    year: '2026',
+  },
+  {
+    id: 'retail-pharmacy-inventory',
+    category: 'ERP & Inventory',
+    title: 'Retail & Pharmacy Stock System',
+    description:
+      'Fast barcode lookup, expiry-date tracking, daily POS sales and automatic reorder alerts.',
+    stack: ['Next.js', 'React', 'PostgreSQL', 'TypeScript'],
+    client: 'Pharmacies & supermarkets',
+    icon: 'Pill',
+    thumb: 'g2',
+    year: '2026',
   },
   {
     id: 'cargo-system',
@@ -296,7 +352,17 @@ export const PROJECTS: Project[] = [
     title: 'E-commerce Store',
     description:
       'A fast online shop with product catalog, cart, orders and online payment.',
-    stack: ['Next.js', 'React', 'PostgreSQL', 'REST API'],
+    stack: [
+      'Next.js',
+      'React',
+      'Node.js',
+      'Express',
+      'TypeScript',
+      'Tailwind CSS',
+      'PostgreSQL',
+      'Payment Gateway',
+      'REST API',
+    ],
     client: 'Shops & brands',
     icon: 'ShoppingCart',
     thumb: 'g3',
@@ -384,6 +450,234 @@ export const SERVICES = [
   },
 ];
 
+export interface DevelopedSolution {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  accent: string;
+  image?: string;
+  demoUrl?: string;
+  highlights: string[];
+  stack: string[];
+  categoryFilter: string;
+}
+
+export const DEVELOPED_SOLUTIONS: DevelopedSolution[] = [
+  {
+    id: 'inventory-systems',
+    badge: 'Multiple Variants',
+    title: 'Different Inventory Systems',
+    subtitle:
+      'Tailored stock control built for retail shops, multi-branch warehouses, pharmacies and restaurants.',
+    icon: 'Package',
+    accent: '#2f5bff',
+    highlights: [
+      'Retail & Supermarket POS Inventory with barcode & daily sales sync',
+      'Multi-Warehouse Stock Transfers, batch tracking & supplier orders',
+      'Pharmacy & Food Expiry Alerts with automated low-stock thresholds',
+      'ERP-Connected Purchasing, valuation reports & audit history',
+    ],
+    stack: [
+      'Next.js',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'Prisma',
+      'Redis',
+      'REST API',
+    ],
+    categoryFilter: 'ERP & Inventory',
+  },
+  {
+    id: 'cargo-management',
+    badge: 'End-to-End Logistics',
+    title: 'Cargo Management System',
+    subtitle:
+      'Complete shipment lifecycle from cargo registration and waybill printing to live delivery tracking.',
+    icon: 'Truck',
+    accent: '#078930',
+    highlights: [
+      'Instant Cargo Registration with printable receipts & tracking codes',
+      'Dispatch Board for assigning vehicles, drivers and route schedules',
+      'Real-Time Shipment Status from warehouse intake to customer pickup',
+      'Branch-to-Branch Manifests, freight billing & delivery confirmation',
+    ],
+    stack: [
+      'Next.js',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'WebSockets',
+      'Docker',
+    ],
+    categoryFilter: 'Cargo & Logistics',
+  },
+  {
+    id: 'ecommerce-app',
+    badge: 'Online Commerce',
+    title: 'E-commerce Application',
+    subtitle:
+      'High-converting online storefronts with smart catalogs, cart checkout and local payment integration.',
+    icon: 'ShoppingCart',
+    accent: '#0d9488',
+    highlights: [
+      'Responsive Product Catalog with categories, search & item variants',
+      'Smooth Shopping Cart, promo codes & streamlined guest/member checkout',
+      'Online & Mobile Payment Gateway integration with order receipts',
+      'Merchant Admin Dashboard for inventory, orders & delivery status',
+    ],
+    stack: [
+      'Next.js',
+      'React',
+      'Node.js',
+      'Express',
+      'TypeScript',
+      'Tailwind CSS',
+      'PostgreSQL',
+      'Payment Gateway',
+      'REST API',
+    ],
+    categoryFilter: 'E-commerce & Web',
+  },
+  {
+    id: 'web-development',
+    badge: 'Custom Web Platforms',
+    title: 'Web Development',
+    subtitle:
+      'Fast, modern and SEO-ready business websites and custom web portals engineered for growth.',
+    icon: 'Globe',
+    accent: '#7c3aed',
+    highlights: [
+      'Modern Corporate & Brand Websites designed for mobile and desktop',
+      'Custom Client & Admin Portals with role-based access control',
+      'High-Speed Architecture with clean UI/UX and accessibility',
+      'API, CRM & Payment Integrations tailored to your workflow',
+    ],
+    stack: [
+      'Next.js',
+      'React',
+      'Node.js',
+      'Express',
+      'NestJS',
+      'TypeScript',
+      'PostgreSQL',
+      'Docker',
+      'GraphQL & REST',
+    ],
+    categoryFilter: 'E-commerce & Web',
+  },
+];
+
+export interface JobListing {
+  id: string;
+  title: string;
+  department: string;
+  type: string;
+  location: string;
+  description: string;
+}
+
+export const DEFAULT_JOBS: JobListing[] = [
+  {
+    id: 'j1',
+    title: 'Full-Stack Next.js & NestJS Developer',
+    department: 'Software development',
+    type: 'Full-time',
+    location: 'Addis Ababa / Hybrid',
+    description:
+      'Build production inventory, cargo, e-commerce and ERP web applications with TypeScript, React, Next.js and PostgreSQL.',
+  },
+  {
+    id: 'j2',
+    title: 'UI/UX & Frontend Engineering Intern',
+    department: 'Design',
+    type: 'Internship',
+    location: 'Addis Ababa',
+    description:
+      'Work alongside our co-founders to design clean, responsive interfaces for Ethiopian businesses and startups.',
+  },
+];
+
+export interface NewsPost {
+  id: string;
+  title: string;
+  category: string;
+  summary: string;
+  image?: string;
+  linkUrl?: string;
+  date: string;
+}
+
+export const WHATS_NEW_DEFAULT: NewsPost[] = [
+  {
+    id: 'nw1',
+    title: 'Partner Portal & Live Chat Launched',
+    category: 'New Release',
+    summary:
+      'Partners can now sign up, submit proposals with PDFs & images, track approval milestones, and chat live with our engineering team.',
+    linkUrl: '/partner',
+    date: '24 Dec 2026',
+  },
+  {
+    id: 'nw2',
+    title: 'Multi-Warehouse & Pharmacy Inventory Suite',
+    category: 'Product Update',
+    summary:
+      'Released new inventory variants supporting barcode POS sync, expiry-date alerts, and branch-to-branch stock transfers.',
+    linkUrl: '#developed',
+    date: '20 Dec 2026',
+  },
+];
+
+export interface StrategicPartner {
+  name: string;
+  category: string;
+  description: string;
+  icon: string;
+  highlights: string[];
+}
+
+export const STRATEGIC_PARTNERS: StrategicPartner[] = [
+  {
+    name: 'Cloud & Infrastructure Partners',
+    category: 'Technology',
+    description:
+      'Reliable hosting, managed databases and high-availability deployment for mission-critical business systems.',
+    icon: 'Database',
+    highlights: ['99.9% uptime architecture', 'Automated backups & security'],
+  },
+  {
+    name: 'Payment & Fintech Integrators',
+    category: 'Payments',
+    description:
+      'Seamless mobile money, bank transfer and online checkout integrations for e-commerce and billing.',
+    icon: 'CreditCard',
+    highlights: ['Instant payment verification', 'Automated invoice receipts'],
+  },
+  {
+    name: 'Logistics & Cargo Networks',
+    category: 'Supply Chain',
+    description:
+      'Regional freight offices and fleet operators using our cargo tracking and dispatch workflows.',
+    icon: 'Truck',
+    highlights: ['Waybill & manifest sync', 'Live pickup notifications'],
+  },
+  {
+    name: 'Retail & Hospitality Alliances',
+    category: 'Commerce',
+    description:
+      'Shops, supermarkets, cafés and hotels adopting our inventory, POS and QR ordering platforms.',
+    icon: 'Store',
+    highlights: ['Multi-branch stock control', 'Digital menu & table ordering'],
+  },
+];
+
 export interface Partner {
   name: string;
   desc: string;
@@ -456,18 +750,18 @@ export interface TeamMember {
 export const TEAM: TeamMember[] = [
   {
     name: 'Tibebu Tefer',
-    founder: 'Team',
-    role: 'Software Engineer',
+    founder: 'Co-Founder',
+    role: 'Co-Founder & Lead Software Engineer',
     skills: ['Full-stack development', 'Software engineering', 'Team training'],
-    text: "Leads Hibret's vision and client relationships, builds software end to end, and trains teams so they can run what we deliver.",
+    text: "Co-leads Hibret's vision and client relationships, builds software end to end, and trains teams so they can run what we deliver.",
     image: '/team/tibebu-tefer.jpg',
   },
   {
     name: 'Mequannt Gashew',
-    founder: 'Team',
-    role: 'Full-Stack Developer',
+    founder: 'Co-Founder',
+    role: 'Co-Founder & Full-Stack Developer',
     skills: ['Front end', 'Back end', 'UI design'],
-    text: 'Builds our applications from the screens people use to the services behind them, and keeps every product smooth on phone and desktop.',
+    text: 'Co-leads engineering and product design across our applications, keeping every system fast, intuitive and reliable on phone and desktop.',
     initials: 'MG',
   },
 ];

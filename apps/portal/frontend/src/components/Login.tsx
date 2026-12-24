@@ -138,7 +138,7 @@ export function Login({
               const active = email === demo.email;
               return (
                 <button
-                  key={demo.role}
+                  key={demo.email}
                   type="button"
                   className={`flex items-center gap-[0.6rem] rounded-xl border px-[0.7rem] py-[0.5rem] text-left text-[0.86rem] transition ${
                     active

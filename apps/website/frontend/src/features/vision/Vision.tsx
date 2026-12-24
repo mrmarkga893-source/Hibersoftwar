@@ -3,17 +3,20 @@ import {
   VISION_PILLARS,
   VISION_TOP,
 } from '@/content/site';
+import { useSiteContent } from '@/content/SiteContentContext';
 import { Icon } from '@/components/ui/Icon';
 
 export function Vision() {
+  const { texts } = useSiteContent();
+
   return (
     <section id="vision">
       <div className="wrap">
         <div className="head rv">
-          <h2>Why we exist</h2>
+          <h2>{texts.visionHeading || 'Why we exist'}</h2>
           <p>
-            Technology should reach everyone, and people should not lose their
-            days to work a system can do.
+            {texts.visionIntro ||
+              'Technology should reach everyone, and people should not lose their days to work a system can do.'}
           </p>
         </div>
 

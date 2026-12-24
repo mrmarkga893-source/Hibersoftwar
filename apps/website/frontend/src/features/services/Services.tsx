@@ -3,7 +3,7 @@ import { SERVICES } from '@/content/site';
 import { Icon } from '@/components/ui/Icon';
 
 export function Services() {
-  const { services } = useSiteContent();
+  const { texts, services } = useSiteContent();
 
   const cards =
     services.length > 0
@@ -19,10 +19,13 @@ export function Services() {
     <section id="services">
       <div className="wrap">
         <div className="head rv">
-          <h2>Everything your software needs, under one roof</h2>
+          <h2>
+            {texts.servicesHeading ||
+              'Everything your software needs, under one roof'}
+          </h2>
           <p>
-            From the first sketch to daily operations, we handle the full
-            lifecycle.
+            {texts.servicesIntro ||
+              'From the first sketch to daily operations, we handle the full lifecycle.'}
           </p>
         </div>
 

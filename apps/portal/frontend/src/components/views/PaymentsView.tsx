@@ -10,27 +10,29 @@ import {
   sumAmount,
   TONE,
 } from '@/lib/portal';
-import {
-  badgeClass,
-  buttonClass,
-  cardClass,
-  rowGridClass,
-  rowHiddenClass,
-} from '@/lib/ui';
+import { badgeClass, buttonClass, cardClass } from '@/lib/ui';
 import type { ViewProps } from '@/lib/types';
+import { downloadCsv } from '@/lib/export';
 import { Icon } from '../Icon';
-
-const formClass =
-  'my-4 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] items-end gap-x-4 rounded-[14px] border border-line bg-white p-[1.2rem]';
+import { PortalModal } from '../PortalModal';
 
 export function PaymentsView({ state, today, busy, run }: ViewProps) {
   const { customers, invoices } = state.data;
   const firstCustomer = customers[0]?.name ?? '';
 
+  const [showAddModal, setShowAddModal] = useState(false);
   const [customer, setCustomer] = useState(firstCustomer);
+  const [manualCustomer, setManualCustomer] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [due, setDue] = useState(addDaysIso(30));
+
+  const [viewingId, setViewingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editCustomer, setEditCustomer] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editDue, setEditDue] = useState('');
 
   const byStatus = (status: ReturnType<typeof invoiceStatus>) =>
     invoices.filter((invoice) => invoiceStatus(invoice, today) === status);
@@ -43,7 +45,10 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
 
   const addInvoice = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const chosenCustomer = customer || firstCustomer;
+    const isManual = customer === '__manual__';
+    const chosenCustomer = (
+      isManual ? manualCustomer : customer || firstCustomer
+    ).trim();
     const value = Number(amount);
     if (
       !chosenCustomer ||
@@ -53,29 +58,107 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
     ) {
       return;
     }
-    await run(
-      () =>
-        portalApi.addInvoice({
-          customer: chosenCustomer,
-          description: description.trim(),
-          amount: Math.round(value),
-          due,
-        }),
-      'Invoice added',
-    );
+    await run(async () => {
+      if (
+        isManual &&
+        !customers.some(
+          (c) => c.name.toLowerCase() === chosenCustomer.toLowerCase(),
+        )
+      ) {
+        await portalApi.addCustomer({
+          name: chosenCustomer,
+          sector: 'General',
+          contact: 'Manual entry',
+        });
+      }
+      return portalApi.addInvoice({
+        customer: chosenCustomer,
+        description: description.trim(),
+        amount: Math.round(value),
+        due,
+      });
+    }, 'Invoice added');
     setDescription('');
     setAmount('');
+    setShowAddModal(false);
+    if (isManual) {
+      setManualCustomer('');
+      setCustomer(chosenCustomer);
+    }
+  };
+
+  const startEdit = (inv: (typeof invoices)[number]) => {
+    setViewingId(null);
+    setEditingId(inv.id);
+    setEditCustomer(inv.customer);
+    setEditDescription(inv.description);
+    setEditAmount(String(inv.amount));
+    setEditDue(inv.due);
+  };
+
+  const saveEdit = async (event: FormEvent<HTMLFormElement>, id: number) => {
+    event.preventDefault();
+    const value = Number(editAmount);
+    if (!editCustomer.trim() || !editDescription.trim() || value < 1) return;
+    await run(
+      () =>
+        portalApi.updateInvoice(id, {
+          customer: editCustomer.trim(),
+          description: editDescription.trim(),
+          amount: Math.round(value),
+          due: editDue,
+        }),
+      'Invoice updated',
+    );
+    setEditingId(null);
   };
 
   return (
     <>
-      <h1 className="font-display text-[1.7rem] font-bold">Payments</h1>
-      <p className="text-mute">
-        Invoices, what is paid and what is late. Late means past the due date
-        and unpaid.
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[1.7rem] font-bold">Payments</h1>
+          <p className="text-mute">
+            Invoices, what is paid and what is late. Late means past the due
+            date and unpaid.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass('outline')}
+            onClick={() =>
+              downloadCsv(
+                'hibret-invoices.csv',
+                ['#', 'Invoice', 'Customer', 'For', 'Due', 'Amount (ETB)', 'Status'],
+                invoices.map((inv, idx) => [
+                  idx + 1,
+                  inv.number,
+                  inv.customer,
+                  inv.description,
+                  inv.due,
+                  inv.amount,
+                  invoiceStatus(inv, today),
+                ]),
+              )
+            }
+          >
+            <Icon name="download" />
+            Export Excel (CSV)
+          </button>
+          <button
+            type="button"
+            className={buttonClass('primary')}
+            onClick={() => setShowAddModal(true)}
+          >
+            <Icon name="plus" />
+            Add Invoice
+          </button>
+        </div>
+      </div>
 
-      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-[0.8rem]">
+      {/* Summary KPIs */}
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-[0.8rem]">
         {totals.map(([label, status]) => {
           const list = byStatus(status);
           return (
@@ -89,135 +172,350 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
         })}
       </div>
 
-      <form
-        className={formClass}
-        style={{ marginTop: '1rem' }}
-        onSubmit={(event) => void addInvoice(event)}
-      >
-        <div>
-          <label htmlFor="vc" className="block">
-            Customer
-          </label>
-          <select
-            id="vc"
-            value={customer}
-            onChange={(event) => setCustomer(event.target.value)}
-          >
-            {customers.map((item) => (
-              <option key={item.id} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="vp" className="block">
-            For
-          </label>
-          <input
-            id="vp"
-            required
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="va" className="block">
-            Amount (ETB)
-          </label>
-          <input
-            id="va"
-            type="number"
-            min="1"
-            required
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="vd" className="block">
-            Due date
-          </label>
-          <input
-            id="vd"
-            type="date"
-            required
-            value={due}
-            onChange={(event) => setDue(event.target.value)}
-          />
-        </div>
-        <button
-          type="submit"
-          className={buttonClass('primary', { extra: 'mt-[0.7rem]' })}
-          disabled={busy}
-        >
-          <Icon name="file-plus" />
-          Add invoice
-        </button>
-      </form>
+      {/* Horizontal Excel-style Invoices Table */}
+      <div className={`${cardClass} overflow-hidden !p-0`}>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-[0.88rem]">
+            <thead>
+              <tr className="border-b border-line bg-[#f4f7fc] text-[0.75rem] font-extrabold uppercase tracking-wider text-mute">
+                <th className="w-10 px-3 py-3 text-center">#</th>
+                <th className="px-4 py-3">Invoice</th>
+                <th className="px-4 py-3">Customer</th>
+                <th className="min-w-[200px] px-4 py-3">For</th>
+                <th className="px-4 py-3">Due</th>
+                <th className="px-4 py-3 text-right">Amount</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {invoices.map((invoice, idx) => {
+                const status = invoiceStatus(invoice, today);
 
-      <div className="overflow-hidden rounded-[14px] border border-line bg-white">
-        <div className={`${rowGridClass} text-[0.82rem] font-bold text-mute`}>
-          <span>Customer</span>
-          <span className={rowHiddenClass}>For</span>
-          <span className={rowHiddenClass}>Due</span>
-          <span>Status</span>
-          <span />
+                return (
+                  <tr
+                    key={invoice.id}
+                    className="transition-colors hover:bg-[#f8faff]"
+                  >
+                    <td className="px-3 py-3 text-center font-bold text-mute">
+                      {idx + 1}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-bold text-brand">
+                      {invoice.number}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-bold text-ink">
+                      {invoice.customer}
+                    </td>
+                    <td className="px-4 py-3 text-mute">
+                      {invoice.description}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-mute">
+                      {invoice.due}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-extrabold text-ink">
+                      {etb(invoice.amount)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className={badgeClass(TONE[status] ?? 'b')}>
+                        {status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          className={buttonClass('outline', { small: true })}
+                          onClick={() => setViewingId(invoice.id)}
+                        >
+                          <Icon name="eye" />
+                          View
+                        </button>
+                        {!invoice.paid ? (
+                          <button
+                            type="button"
+                            className={buttonClass('outline', { small: true })}
+                            onClick={() => startEdit(invoice)}
+                          >
+                            <Icon name="pencil" />
+                            Edit
+                          </button>
+                        ) : null}
+                        {status === 'Overdue' ? (
+                          <button
+                            type="button"
+                            className={buttonClass('danger', { small: true })}
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                () => portalApi.remindInvoice(invoice.id),
+                                `Reminder logged for ${invoice.customer}`,
+                              )
+                            }
+                          >
+                            Remind
+                          </button>
+                        ) : null}
+                        {!invoice.paid ? (
+                          <button
+                            type="button"
+                            className={buttonClass('primary', { small: true })}
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                () => portalApi.payInvoice(invoice.id),
+                                `${invoice.number} marked paid`,
+                              )
+                            }
+                          >
+                            Mark paid
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-        {invoices.map((invoice) => {
-          const status = invoiceStatus(invoice, today);
+      </div>
+
+      <PortalModal
+        open={viewingId !== null}
+        title="Invoice Details"
+        onClose={() => setViewingId(null)}
+      >
+        {(() => {
+          const inv = invoices.find((i) => i.id === viewingId);
+          if (!inv) return null;
+          const status = invoiceStatus(inv, today);
           return (
-            <div className={rowGridClass} key={invoice.id}>
-              <span>
-                <b>{invoice.customer}</b>
-                <small>{invoice.number}</small>
-              </span>
-              <span className={rowHiddenClass}>{invoice.description}</span>
-              <span className={rowHiddenClass}>{invoice.due}</span>
-              <span>
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page p-4">
+                <div>
+                  <span className="text-[0.76rem] font-extrabold uppercase tracking-wider text-brand">
+                    {inv.number}
+                  </span>
+                  <h3 className="mt-1 text-[1.2rem] font-extrabold text-ink">
+                    {inv.customer}
+                  </h3>
+                  <p className="mt-0.5 text-[0.92rem] text-mute">
+                    {inv.description}
+                  </p>
+                </div>
                 <span className={badgeClass(TONE[status] ?? 'b')}>
                   {status}
                 </span>
-                <small>{etb(invoice.amount)}</small>
-              </span>
-              <span className="flex flex-wrap gap-[0.4rem]">
-                {invoice.paid ? null : (
-                  <>
-                    {status === 'Overdue' ? (
-                      <button
-                        type="button"
-                        className={buttonClass('danger', { small: true })}
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            () => portalApi.remindInvoice(invoice.id),
-                            `Reminder prepared for ${invoice.customer}`,
-                          )
-                        }
-                      >
-                        Remind
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className={buttonClass('outline', { small: true })}
-                      disabled={busy}
-                      onClick={() =>
-                        void run(
-                          () => portalApi.payInvoice(invoice.id),
-                          'Marked as paid',
-                        )
-                      }
-                    >
-                      Mark paid
-                    </button>
-                  </>
-                )}
-              </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-line p-3.5">
+                  <small className="text-mute">Amount</small>
+                  <div className="mt-0.5 text-[1.15rem] font-extrabold text-ink">
+                    {etb(inv.amount)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-line p-3.5">
+                  <small className="text-mute">Due Date</small>
+                  <div className="mt-0.5 text-[1.15rem] font-extrabold text-ink">
+                    {inv.due}
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                {!inv.paid ? (
+                  <button
+                    type="button"
+                    className={buttonClass('outline')}
+                    onClick={() => {
+                      setViewingId(null);
+                      startEdit(inv);
+                    }}
+                  >
+                    <Icon name="pencil" />
+                    Edit Invoice
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={buttonClass('primary')}
+                  onClick={() => setViewingId(null)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           );
-        })}
-      </div>
+        })()}
+      </PortalModal>
+
+      <PortalModal
+        open={editingId !== null}
+        title="Edit Invoice"
+        onClose={() => setEditingId(null)}
+      >
+        {editingId !== null ? (
+          <form
+            onSubmit={(e) => void saveEdit(e, editingId)}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <div>
+              <label className="block text-[0.82rem] font-bold">
+                Customer *
+              </label>
+              <input
+                required
+                value={editCustomer}
+                onChange={(e) => setEditCustomer(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-[0.82rem] font-bold">For *</label>
+              <input
+                required
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-[0.82rem] font-bold">
+                Amount (ETB) *
+              </label>
+              <input
+                type="number"
+                min={1}
+                required
+                value={editAmount}
+                onChange={(e) => setEditAmount(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-[0.82rem] font-bold">
+                Due Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={editDue}
+                onChange={(e) => setEditDue(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2 sm:col-span-2">
+              <button
+                type="button"
+                className={buttonClass('outline')}
+                onClick={() => setEditingId(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={buttonClass('primary')}
+                disabled={busy}
+              >
+                <Icon name="check" />
+                Save Changes
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </PortalModal>
+
+      <PortalModal
+        open={showAddModal}
+        title="Add New Invoice"
+        subtitle="Create an invoice for an existing or newly registered customer."
+        onClose={() => setShowAddModal(false)}
+      >
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(event) => void addInvoice(event)}
+        >
+          <div>
+            <label htmlFor="vc" className="block">
+              Customer *
+            </label>
+            <select
+              id="vc"
+              value={customer}
+              onChange={(event) => setCustomer(event.target.value)}
+            >
+              {customers.map((item) => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+              <option value="__manual__">
+                + Register new customer manually…
+              </option>
+            </select>
+            {customer === '__manual__' ? (
+              <input
+                type="text"
+                required
+                placeholder="Enter new customer name"
+                value={manualCustomer}
+                onChange={(event) => setManualCustomer(event.target.value)}
+                className="mt-2"
+              />
+            ) : null}
+          </div>
+          <div>
+            <label htmlFor="vp" className="block">
+              For *
+            </label>
+            <input
+              id="vp"
+              required
+              placeholder="e.g. Second milestone payment"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="va" className="block">
+              Amount (ETB) *
+            </label>
+            <input
+              id="va"
+              type="number"
+              min={1}
+              required
+              placeholder="e.g. 50000"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="vd" className="block">
+              Due Date *
+            </label>
+            <input
+              id="vd"
+              type="date"
+              required
+              value={due}
+              onChange={(event) => setDue(event.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <button
+              type="button"
+              className={buttonClass('outline')}
+              onClick={() => setShowAddModal(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={buttonClass('primary')}
+              disabled={busy}
+            >
+              <Icon name="plus" />
+              Add invoice
+            </button>
+          </div>
+        </form>
+      </PortalModal>
     </>
   );
 }

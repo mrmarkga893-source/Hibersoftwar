@@ -7,12 +7,15 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteContentProvider } from '@/content/SiteContentContext';
 import { Academy } from '@/features/academy/Academy';
 import { Builds } from '@/features/builds/Builds';
+import { BusinessCollaboration } from '@/features/collaboration/BusinessCollaboration';
 import { Contact } from '@/features/contact/Contact';
+import { DevelopedSystems } from '@/features/developed/DevelopedSystems';
 import { Gallery } from '@/features/gallery/Gallery';
 import { Hero } from '@/features/hero/Hero';
 import { Hope } from '@/features/industries/Hope';
 import { Partners } from '@/features/industries/Partners';
 import { Join, type JoinPreset } from '@/features/join/Join';
+import { WhatsNew } from '@/features/news/WhatsNew';
 import { Planner } from '@/features/planner/Planner';
 import { Process } from '@/features/process/Process';
 import { Services } from '@/features/services/Services';
@@ -36,6 +39,9 @@ export default function HomePage({ content }: { content: SiteContent }) {
       <SiteHeader />
       <main id="top">
         <Hero />
+        <DevelopedSystems />
+        <BusinessCollaboration />
+        <WhatsNew />
         <Vision />
         <Planner />
         <Builds />

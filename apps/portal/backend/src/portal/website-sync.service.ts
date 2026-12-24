@@ -68,4 +68,67 @@ export class WebsiteSyncService {
       );
     }
   }
+
+  async fetchPartnerProposals(): Promise<unknown[]> {
+    try {
+      const response = await fetch(
+        `${this.websiteUrl()}/api/internal/partners/proposals`,
+        {
+          headers: { 'X-Internal-Key': this.internalKey() },
+          signal: AbortSignal.timeout(4000),
+        },
+      );
+      if (!response.ok) return [];
+      return (await response.json()) as unknown[];
+    } catch {
+      return [];
+    }
+  }
+
+  async reviewPartnerProposal(
+    id: string,
+    status: 'Approved' | 'Changes Requested' | 'Under Review',
+    reviewNote?: string,
+  ): Promise<unknown> {
+    const response = await fetch(
+      `${this.websiteUrl()}/api/internal/partners/proposals/${id}/status`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Key': this.internalKey(),
+        },
+        body: JSON.stringify({ status, reviewNote }),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Website API returned HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  async sendPartnerChatMessage(
+    id: string,
+    senderName: string,
+    text: string,
+    attachments: { name: string; mimeType: string; size: number; dataUrl: string }[] = [],
+  ): Promise<unknown> {
+    const response = await fetch(
+      `${this.websiteUrl()}/api/internal/partners/proposals/${id}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Key': this.internalKey(),
+        },
+        body: JSON.stringify({ senderName, text, attachments }),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Website API returned HTTP ${response.status}`);
+    }
+    return response.json();
+  }
 }

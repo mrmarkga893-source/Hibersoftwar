@@ -4,19 +4,34 @@ import { TEAM } from '@/content/site';
 export function Team() {
   const { team } = useSiteContent();
 
-  // When the portal publishes a team list, show only those people.
-  const members = TEAM.filter(
-    (member) => team.length === 0 || team.some((item) => item.name === member.name),
-  ).map((member) => {
-    const live = team.find((item) => item.name === member.name);
-    return live?.title ? { ...member, role: live.title } : member;
-  });
+  // Merge portal-published team members (including newly registered ones) with defaults.
+  const members =
+    team.length > 0
+      ? team.map((live) => {
+          const base = TEAM.find((item) => item.name === live.name);
+          const initials = live.name
+            .split(' ')
+            .map((w) => w[0] ?? '')
+            .join('')
+            .slice(0, 2)
+            .toUpperCase();
+          return {
+            name: live.name,
+            founder: base?.founder ?? (live.title.toLowerCase().includes('co-founder') ? 'Co-Founder' : 'Team'),
+            role: live.title || base?.role || 'Team Member',
+            skills: base?.skills ?? (live.department ? [live.department] : []),
+            text: live.bio || base?.text || '',
+            image: live.photo || base?.image || '',
+            initials: base?.initials ?? initials,
+          };
+        })
+      : TEAM;
 
   return (
     <section className="team" id="team">
       <div className="wrap head rv">
         <h2>The people behind Hibret</h2>
-        <p>Two builders who design, build, launch and support your systems.</p>
+        <p>Builders who design, build, launch and support your systems.</p>
       </div>
 
       <div className="track-x" id="tx">
@@ -25,26 +40,28 @@ export function Team() {
             <span className="founder">{member.founder}</span>
 
             {member.image ? (
-              // A plain img keeps the exact avatar shape and border from the design.
+              // 3x4 portrait photo frame
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                className="av"
+                className="mx-auto mb-3 h-[144px] w-[108px] rounded-2xl border-2 border-brand/20 object-cover shadow-sm"
                 alt={member.name}
                 src={member.image}
-                width={120}
-                height={120}
               />
             ) : (
-              <div className="av">{member.initials}</div>
+              <div className="mx-auto mb-3 grid h-[144px] w-[108px] place-items-center rounded-2xl bg-brand text-[1.8rem] font-extrabold text-white">
+                {member.initials}
+              </div>
             )}
 
             <h3>{member.name}</h3>
             <div className="role">{member.role}</div>
-            <div className="skills">
-              {member.skills.map((skill) => (
-                <span key={skill}>{skill}</span>
-              ))}
-            </div>
+            {member.skills.length > 0 ? (
+              <div className="skills">
+                {member.skills.map((skill) => (
+                  <span key={skill}>{skill}</span>
+                ))}
+              </div>
+            ) : null}
             <p>{member.text}</p>
           </article>
         ))}
