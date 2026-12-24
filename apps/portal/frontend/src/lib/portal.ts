@@ -146,3 +146,13 @@ export function pipelineBarData(data: PortalData, kind: 'stu' | 'app' | 'req') {
     .join(', ');
   return { title: pipeline.title, counts, summary };
 }
+
+export function getWebsiteOrigin(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
+  return process.env.NEXT_PUBLIC_WEBSITE_URL || 'http://127.0.0.1:3000';
+}

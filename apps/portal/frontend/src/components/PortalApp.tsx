@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, portalApi, setToken } from '@/lib/api';
-import { initials, NAV, todayIso } from '@/lib/portal';
+import { getWebsiteOrigin, initials, NAV, todayIso } from '@/lib/portal';
 import { buttonClass } from '@/lib/ui';
 import type {
   PipelineKind,
@@ -533,7 +533,7 @@ export function PortalApp() {
               </button>
 
               <a
-                href="http://127.0.0.1:3000"
+                href={getWebsiteOrigin()}
                 target="_blank"
                 rel="noreferrer"
                 className="hidden items-center gap-1.5 rounded-xl border border-line bg-page px-3 py-1.5 text-[0.8rem] font-bold text-ink transition hover:border-brand hover:text-brand md:inline-flex"

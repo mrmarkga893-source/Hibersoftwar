@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { portalApi } from '@/lib/api';
+import { getWebsiteOrigin } from '@/lib/portal';
 import { badgeClass, buttonClass, cardClass, chipClass } from '@/lib/ui';
 import type { TextBlock, TextSection, ViewProps } from '@/lib/types';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -38,7 +39,7 @@ const TABS: { key: ManageTab; label: string; desc: string }[] = [
   { key: 'team', label: 'Team', desc: 'People shown on website' },
 ];
 
-const PUBLIC_WEBSITE_URL = 'http://127.0.0.1:3000';
+const PUBLIC_WEBSITE_URL = getWebsiteOrigin();
 
 export function WebsiteView({ state, busy, run, toast }: ViewProps) {
   const {
@@ -454,7 +455,7 @@ export function WebsiteView({ state, busy, run, toast }: ViewProps) {
                     </div>
                     <div className="flex justify-end gap-2">
                       <a
-                        href={`http://127.0.0.1:3000${link.href}`}
+                        href={`${getWebsiteOrigin()}${link.href}`}
                         target="_blank"
                         rel="noreferrer"
                         className={buttonClass('outline')}

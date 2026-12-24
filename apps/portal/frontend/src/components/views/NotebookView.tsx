@@ -61,6 +61,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const [filterType, setFilterType] = useState<'All' | PlanType | 'Pinned'>(
     'All',
   );
+  const [viewMode, setViewMode] = useState<'cards' | 'agenda'>('cards');
+  const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({});
   const [query, setQuery] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -378,17 +380,35 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           })}
         </div>
 
-        <div className="relative min-w-[220px] flex-1 max-w-[320px]">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute">
-            <Icon name="search" />
-          </span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search your private notes..."
-            className="w-full rounded-xl border border-line bg-page py-2 pl-9 pr-3 text-[0.85rem] font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[200px] flex-1 max-w-[280px]">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute">
+              <Icon name="search" />
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search your private notes..."
+              className="w-full rounded-xl border border-line bg-page py-2 pl-9 pr-3 text-[0.85rem] font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-page p-1">
+            {(['cards', 'agenda'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                className={`rounded-lg px-2.5 py-1 text-[0.78rem] font-bold capitalize transition ${
+                  viewMode === mode
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'text-mute hover:text-ink'
+                }`}
+              >
+                {mode === 'cards' ? 'Cards' : 'Agenda List'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -424,7 +444,13 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          className={
+            viewMode === 'agenda'
+              ? 'grid gap-3.5'
+              : 'grid gap-4 md:grid-cols-2 xl:grid-cols-3'
+          }
+        >
           {visibleNotes.map((note) => {
             const theme = COLOR_STYLES[note.color] ?? COLOR_STYLES.blue;
             const doneCount = note.tasks.filter((t) => t.done).length;
@@ -532,6 +558,107 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                       </div>
                     </div>
                   ) : null}
+
+                  {note.tasks.length === 0 &&
+                  note.content
+                    .split('\n')
+                    .map((l) => l.trim())
+                    .filter(Boolean).length >= 2 ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        const extracted = note.content
+                          .split('\n')
+                          .map((l) => l.trim())
+                          .filter(Boolean)
+                          .slice(0, 20)
+                          .map((label) => ({ label, done: false }));
+                        void run(
+                          () =>
+                            portalApi.updatePersonalNote(note.id, {
+                              title: note.title,
+                              content: '',
+                              planType: note.planType,
+                              targetDate: note.targetDate,
+                              priority: note.priority,
+                              color: note.color,
+                              tasks: extracted,
+                              pinned: note.pinned,
+                            }),
+                          `Converted ${extracted.length} lines into checkboxes`,
+                        );
+                      }}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-tint px-3 py-1.5 text-[0.76rem] font-bold text-brand transition hover:bg-brand hover:text-white"
+                    >
+                      ✓ Turn lines into Checkboxes
+                    </button>
+                  ) : null}
+
+                  {/* Quick inline add checkbox step */}
+                  <div className="mt-3 flex gap-1.5">
+                    <input
+                      type="text"
+                      value={inlineDrafts[note.id] ?? ''}
+                      onChange={(e) =>
+                        setInlineDrafts((prev) => ({
+                          ...prev,
+                          [note.id]: e.target.value,
+                        }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        e.preventDefault();
+                        const label = (inlineDrafts[note.id] ?? '').trim();
+                        if (!label || busy) return;
+                        const nextTasks = [...note.tasks, { label, done: false }];
+                        setInlineDrafts((prev) => ({ ...prev, [note.id]: '' }));
+                        void run(
+                          () =>
+                            portalApi.updatePersonalNote(note.id, {
+                              title: note.title,
+                              content: note.content,
+                              planType: note.planType,
+                              targetDate: note.targetDate,
+                              priority: note.priority,
+                              color: note.color,
+                              tasks: nextTasks,
+                              pinned: note.pinned,
+                            }),
+                          'Checkbox step added',
+                        );
+                      }}
+                      placeholder="+ Add checkbox step..."
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-page px-2.5 py-1 text-[0.78rem] text-ink placeholder:text-mute focus:border-brand focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || !(inlineDrafts[note.id] ?? '').trim()}
+                      onClick={() => {
+                        const label = (inlineDrafts[note.id] ?? '').trim();
+                        if (!label) return;
+                        const nextTasks = [...note.tasks, { label, done: false }];
+                        setInlineDrafts((prev) => ({ ...prev, [note.id]: '' }));
+                        void run(
+                          () =>
+                            portalApi.updatePersonalNote(note.id, {
+                              title: note.title,
+                              content: note.content,
+                              planType: note.planType,
+                              targetDate: note.targetDate,
+                              priority: note.priority,
+                              color: note.color,
+                              tasks: nextTasks,
+                              pinned: note.pinned,
+                            }),
+                          'Checkbox step added',
+                        );
+                      }}
+                      className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.76rem] font-bold text-ink transition hover:border-brand hover:text-brand disabled:opacity-40"
+                    >
+                      Add
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">

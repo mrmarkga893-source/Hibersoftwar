@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { portalApi } from '@/lib/api';
-import { initials, NAV, ROLE_NAMES, ROLES } from '@/lib/portal';
+import { getWebsiteOrigin, initials, NAV, ROLE_NAMES, ROLES } from '@/lib/portal';
 import { badgeClass, buttonClass, cardClass } from '@/lib/ui';
 import type { Role, TeamMember, ViewProps } from '@/lib/types';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -10,12 +10,11 @@ import { Icon } from '../Icon';
 import { PortalModal } from '../PortalModal';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
-const WEBSITE_ORIGIN = 'http://127.0.0.1:3000';
 const labelClass = 'font-bold';
 
 function resolvePhotoSrc(src?: string): string {
   if (!src) return '';
-  if (src.startsWith('/')) return `${WEBSITE_ORIGIN}${src}`;
+  if (src.startsWith('/')) return `${getWebsiteOrigin()}${src}`;
   return src;
 }
 
