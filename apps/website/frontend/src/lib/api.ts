@@ -1,4 +1,4 @@
-function getApiUrl(): string {
+export function getApiUrl(): string {
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     if (host && host !== 'localhost' && host !== '127.0.0.1') {

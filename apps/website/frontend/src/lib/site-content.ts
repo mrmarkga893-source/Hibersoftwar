@@ -152,7 +152,7 @@ function stringList(value: unknown, maxLen: number): string[] {
     : [];
 }
 
-function parseContent(raw: unknown): SiteContent {
+export function parseContent(raw: unknown): SiteContent {
   const data = record(raw);
   const texts = record(data.texts);
 
