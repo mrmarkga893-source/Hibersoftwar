@@ -105,6 +105,112 @@ export class PartnersService {
     process.env.INTERNAL_API_KEY ??
     'hibret-partner-dev-secret';
 
+  constructor() {
+    this.seedExamplePromoters();
+  }
+
+  private seedExamplePromoters(): void {
+    const now = new Date().toISOString();
+    const p1: StoredPartner = {
+      id: 'prt-abay-101',
+      organizationName: 'Abay Tech Solutions',
+      contactName: 'Dawit Bekele',
+      email: 'promoter1@hibret.demo',
+      phone: '+251 911 456 789',
+      partnerType: 'Technology & Cloud',
+      passwordHash: this.hashPassword('demo123'),
+      createdAt: now,
+    };
+    const p2: StoredPartner = {
+      id: 'prt-ethio-202',
+      organizationName: 'Ethio Digital Promoters',
+      contactName: 'Hanna Tadesse',
+      email: 'promoter2@hibret.demo',
+      phone: '+251 914 789 012',
+      partnerType: 'E-commerce & Marketing',
+      passwordHash: this.hashPassword('demo123'),
+      createdAt: now,
+    };
+
+    this.partners.set(p1.email, p1);
+    this.partners.set(p2.email, p2);
+
+    this.referrals.push(
+      {
+        id: 'ref-example-1',
+        partnerId: p1.id,
+        partnerEmail: p1.email,
+        organizationName: p1.organizationName,
+        referralCode: this.referralCodeFor(p1),
+        customerName: 'Selam Supermarket',
+        customerPhone: '+251 912 111 222',
+        customerEmail: 'selam.market@example.com',
+        systemInterest: 'Different Inventory Systems',
+        notes: '3-branch retail POS & stock control',
+        dealAmount: 180000,
+        commissionPercent: 10,
+        commissionAmount: 18000,
+        status: 'Paid Out',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'ref-example-2',
+        partnerId: p1.id,
+        partnerEmail: p1.email,
+        organizationName: p1.organizationName,
+        referralCode: this.referralCodeFor(p1),
+        customerName: 'Merkato Cargo Express',
+        customerPhone: '+251 913 333 444',
+        customerEmail: 'dispatch@merkatocargo.example',
+        systemInterest: 'Cargo Management System',
+        notes: 'Waybill tracking and branch dispatch portal',
+        dealAmount: 250000,
+        commissionPercent: 12,
+        commissionAmount: 30000,
+        status: 'Active Deal',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'ref-example-3',
+        partnerId: p2.id,
+        partnerEmail: p2.email,
+        organizationName: p2.organizationName,
+        referralCode: this.referralCodeFor(p2),
+        customerName: 'Bole Fashion Hub',
+        customerPhone: '+251 915 555 666',
+        customerEmail: 'orders@bolefashion.example',
+        systemInterest: 'E-commerce Application',
+        notes: 'Online store with Telebirr payment integration',
+        dealAmount: 200000,
+        commissionPercent: 15,
+        commissionAmount: 30000,
+        status: 'Active Deal',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'ref-example-4',
+        partnerId: p2.id,
+        partnerEmail: p2.email,
+        organizationName: p2.organizationName,
+        referralCode: this.referralCodeFor(p2),
+        customerName: 'Addis Fresh Pharmacy',
+        customerPhone: '+251 916 777 888',
+        customerEmail: 'info@addispharmacy.example',
+        systemInterest: 'Different Inventory Systems',
+        notes: 'Batch expiry alerts and POS inventory',
+        dealAmount: 120000,
+        commissionPercent: 10,
+        commissionAmount: 12000,
+        status: 'Contacted',
+        createdAt: now,
+        updatedAt: now,
+      },
+    );
+  }
+
   signUp(dto: PartnerSignUpDto): { token: string; partner: PartnerProfile } {
     const email = dto.email.trim().toLowerCase();
     if (this.partners.has(email)) {
