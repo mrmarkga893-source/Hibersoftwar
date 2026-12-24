@@ -189,7 +189,10 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
       m.role === 'Admin',
   );
   const coFounders = state.data.team.filter(
-    (m) => m.role === 'Co-Founder' || m.role === 'Admin',
+    (m) =>
+      m.role === 'Co-Founder' ||
+      m.role === 'Admin' ||
+      (m.role === 'Team Leader' && !m.reportsTo),
   );
   const childrenOf = (managerId: string) =>
     state.data.team.filter((m) => m.reportsTo === managerId);
@@ -542,7 +545,7 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
       {/* Organization Hierarchy View */}
       {viewMode === 'hierarchy' ? (
         <div className="my-4 grid gap-5">
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {coFounders.map((founder) => {
               const directReports = childrenOf(founder.id);
               return (
@@ -552,7 +555,9 @@ export function TeamView({ state, busy, run, toast }: ViewProps) {
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-[0.72rem] font-extrabold uppercase tracking-wider text-brand">
-                      Executive Leadership
+                      {founder.role === 'Team Leader'
+                        ? 'Team Leadership'
+                        : 'Executive Leadership'}
                     </span>
                     <span className="text-[0.76rem] font-bold text-mute">
                       {directReports.length} direct{' '}

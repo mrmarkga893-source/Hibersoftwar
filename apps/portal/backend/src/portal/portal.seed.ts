@@ -76,7 +76,6 @@ export function createSeedData(): PortalData {
       role: 'Team Leader',
       email: 'mworku@hibretcore.demo',
       username: 'mworku',
-      reportsTo: 't1',
       phone: '+251 911 223 344',
       department: 'Software Delivery Team',
       bio: 'Leads day-to-day software engineering delivery, sprint coordination, and quality assurance across client systems.',

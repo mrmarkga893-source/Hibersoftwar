@@ -93,6 +93,11 @@ export class PortalService implements OnModuleInit {
             }
           }
         }
+        const mworku = this.data.team.find((t) => t.id === 't3');
+        if (mworku && mworku.reportsTo === 't1') {
+          mworku.reportsTo = undefined;
+          patched = true;
+        }
         if (patched) {
           await this.writeState(this.data);
         }
