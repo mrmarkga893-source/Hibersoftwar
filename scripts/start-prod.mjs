@@ -10,25 +10,25 @@ const services = [
   {
     name: 'api',
     cwd: resolve(root, 'apps/website/backend'),
-    args: ['--optimize-for-size', '--max-old-space-size=96', 'dist/main.js'],
+    args: ['--max-old-space-size=160', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', API_PORT: '4000' },
   },
   {
     name: 'portal-api',
     cwd: resolve(root, 'apps/portal/backend'),
-    args: ['--optimize-for-size', '--max-old-space-size=96', 'dist/main.js'],
+    args: ['--max-old-space-size=160', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', PORTAL_API_PORT: '4100' },
   },
   {
     name: 'web',
     cwd: resolve(root, 'apps/website/frontend'),
-    args: ['--optimize-for-size', '--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
+    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
     env: { ...process.env, WEBSITE_API_URL: 'http://127.0.0.1:4000' },
   },
   {
     name: 'portal',
     cwd: resolve(root, 'apps/portal/frontend'),
-    args: ['--optimize-for-size', '--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
+    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
     env: { ...process.env },
   },
 ];
@@ -86,9 +86,8 @@ function targetPortFor(urlPath) {
   return 3002;
 }
 
-const gateway = http.createServer((req, res) => {
+function forwardWithRetry(req, res, targetPort, bodyBuffer, attempt = 0) {
   const urlPath = req.url || '/';
-  const targetPort = targetPortFor(urlPath);
   const headers = { ...req.headers, host: `127.0.0.1:${targetPort}` };
 
   const proxyReq = http.request(
@@ -108,7 +107,14 @@ const gateway = http.createServer((req, res) => {
     },
   );
 
-  proxyReq.on('error', () => {
+  proxyReq.on('error', (err) => {
+    if (err.code === 'ECONNREFUSED' && attempt < 5 && !res.writableEnded) {
+      setTimeout(
+        () => forwardWithRetry(req, res, targetPort, bodyBuffer, attempt + 1),
+        400,
+      ).unref();
+      return;
+    }
     if (!res.headersSent) {
       res.writeHead(503, {
         'Content-Type': 'application/json',
@@ -120,9 +126,23 @@ const gateway = http.createServer((req, res) => {
     }
   });
 
-  req.on('aborted', () => proxyReq.destroy());
-  req.on('error', () => proxyReq.destroy());
-  req.pipe(proxyReq);
+  if (bodyBuffer.length > 0) {
+    proxyReq.write(bodyBuffer);
+  }
+  proxyReq.end();
+}
+
+const gateway = http.createServer((req, res) => {
+  const targetPort = targetPortFor(req.url || '/');
+  const chunks = [];
+
+  req.on('data', (chunk) => chunks.push(chunk));
+  req.on('end', () => {
+    forwardWithRetry(req, res, targetPort, Buffer.concat(chunks), 0);
+  });
+  req.on('error', () => {
+    if (!res.writableEnded) res.end();
+  });
 });
 
 gateway.listen(publicPort, '0.0.0.0', () => {
