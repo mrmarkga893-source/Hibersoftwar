@@ -200,10 +200,10 @@ export function SiteHeader() {
                       <a
                         href={
                           process.env.NEXT_PUBLIC_PORTAL_URL ||
-                          'http://127.0.0.1:3001'
+                          (process.env.NODE_ENV === 'production'
+                            ? '/portal'
+                            : 'http://127.0.0.1:3001')
                         }
-                        target="_blank"
-                        rel="noreferrer"
                         onClick={() => setExploreOpen(false)}
                         className="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[#f4f7ff]"
                       >
@@ -250,10 +250,10 @@ export function SiteHeader() {
               <a
                 href={
                   process.env.NEXT_PUBLIC_PORTAL_URL ||
-                  'http://127.0.0.1:3001'
+                  (process.env.NODE_ENV === 'production'
+                    ? '/portal'
+                    : 'http://127.0.0.1:3001')
                 }
-                target="_blank"
-                rel="noreferrer"
                 onClick={() => setOpen(false)}
                 className="w-full rounded-xl border border-line bg-[#f8faff] px-4 py-2 text-center text-[0.85rem] font-bold text-ink"
               >

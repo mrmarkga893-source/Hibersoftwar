@@ -131,10 +131,11 @@ export function Footer() {
             </Link>
             <a
               href={
-                process.env.NEXT_PUBLIC_PORTAL_URL || 'http://127.0.0.1:3001'
+                process.env.NEXT_PUBLIC_PORTAL_URL ||
+                (process.env.NODE_ENV === 'production'
+                  ? '/portal'
+                  : 'http://127.0.0.1:3001')
               }
-              target="_blank"
-              rel="noreferrer"
               className="w-fit font-semibold text-[#93c5fd] transition-colors hover:text-white"
             >
               Admin / Staff Portal

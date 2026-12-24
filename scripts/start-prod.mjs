@@ -1,33 +1,34 @@
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { resolve } from 'node:path';
 
 const root = process.cwd();
 const nextBin = resolve(root, 'node_modules/next/dist/bin/next');
-const webPort = process.env.PORT || '3000';
+const publicPort = Number(process.env.PORT || 3000);
 
 const services = [
   {
     name: 'api',
     cwd: resolve(root, 'apps/website/backend'),
     args: ['--max-old-space-size=96', 'dist/main.js'],
-    env: { ...process.env, HOST: process.env.HOST || '0.0.0.0' },
+    env: { ...process.env, HOST: '127.0.0.1', API_PORT: '4000' },
   },
   {
     name: 'portal-api',
     cwd: resolve(root, 'apps/portal/backend'),
     args: ['--max-old-space-size=96', 'dist/main.js'],
-    env: { ...process.env, HOST: process.env.HOST || '0.0.0.0' },
+    env: { ...process.env, HOST: '127.0.0.1', PORTAL_API_PORT: '4100' },
   },
   {
     name: 'web',
     cwd: resolve(root, 'apps/website/frontend'),
-    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '0.0.0.0', '-p', webPort],
-    env: { ...process.env },
+    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
+    env: { ...process.env, WEBSITE_API_URL: 'http://127.0.0.1:4000' },
   },
   {
     name: 'portal',
     cwd: resolve(root, 'apps/portal/frontend'),
-    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '0.0.0.0', '-p', '3001'],
+    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
     env: { ...process.env },
   },
 ];
@@ -69,3 +70,43 @@ for (const svc of services) {
 
   children.push(child);
 }
+
+function targetPortFor(urlPath) {
+  if (urlPath.startsWith('/api/portal')) return 4100;
+  if (urlPath.startsWith('/api')) return 4000;
+  if (urlPath === '/portal' || urlPath.startsWith('/portal/')) return 3001;
+  return 3002;
+}
+
+const gateway = http.createServer((req, res) => {
+  const urlPath = req.url || '/';
+  const targetPort = targetPortFor(urlPath);
+  const headers = { ...req.headers, host: `127.0.0.1:${targetPort}` };
+
+  const proxyReq = http.request(
+    {
+      hostname: '127.0.0.1',
+      port: targetPort,
+      path: urlPath,
+      method: req.method,
+      headers,
+    },
+    (proxyRes) => {
+      res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      proxyRes.pipe(res);
+    },
+  );
+
+  proxyReq.on('error', () => {
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+    }
+    res.end(JSON.stringify({ message: 'Service starting, please retry.' }));
+  });
+
+  req.pipe(proxyReq);
+});
+
+gateway.listen(publicPort, '0.0.0.0', () => {
+  console.log(`[gateway] Routing public port ${publicPort} -> web(3002), portal(3001), api(4000), portal-api(4100)`);
+});

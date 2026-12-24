@@ -1,8 +1,17 @@
 import type { PortalState, Role } from './types';
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4100'
-).replace(/\/$/, '');
+function getPortalApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
+  return (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4100').replace(
+    /\/$/,
+    '',
+  );
+}
 
 const TOKEN_KEY = 'hibret_portal_token';
 
@@ -45,7 +54,7 @@ async function call<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/portal${path}`, {
+    response = await fetch(`${getPortalApiUrl()}/api/portal${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

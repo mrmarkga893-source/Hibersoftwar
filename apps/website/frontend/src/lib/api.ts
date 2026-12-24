@@ -1,6 +1,15 @@
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
-).replace(/\/$/, '');
+function getApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
+  return (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(
+    /\/$/,
+    '',
+  );
+}
 
 export interface SaveResult {
   id: string;
@@ -13,7 +22,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   const timeout = window.setTimeout(() => controller.abort(), 8000);
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await fetch(`${getApiUrl()}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -116,7 +125,7 @@ async function requestWithAuth<T>(
   const timeout = window.setTimeout(() => controller.abort(), 15000);
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await fetch(`${getApiUrl()}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
