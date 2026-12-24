@@ -10,36 +10,36 @@ const services = [
   {
     name: 'api',
     cwd: resolve(root, 'apps/website/backend'),
-    args: ['--max-old-space-size=96', 'dist/main.js'],
+    args: ['--max-old-space-size=140', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', API_PORT: '4000' },
   },
   {
     name: 'portal-api',
     cwd: resolve(root, 'apps/portal/backend'),
-    args: ['--max-old-space-size=96', 'dist/main.js'],
+    args: ['--max-old-space-size=140', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', PORTAL_API_PORT: '4100' },
   },
   {
     name: 'web',
     cwd: resolve(root, 'apps/website/frontend'),
-    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
+    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
     env: { ...process.env, WEBSITE_API_URL: 'http://127.0.0.1:4000' },
   },
   {
     name: 'portal',
     cwd: resolve(root, 'apps/portal/frontend'),
-    args: ['--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
+    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
     env: { ...process.env },
   },
 ];
 
-const children = [];
+const children = new Map();
 let shuttingDown = false;
 
 function shutdown(code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
-  for (const child of children) {
+  for (const child of children.values()) {
     if (!child.killed) child.kill('SIGTERM');
   }
   setTimeout(() => process.exit(code), 500).unref();
@@ -48,12 +48,15 @@ function shutdown(code = 0) {
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
-for (const svc of services) {
+function startService(svc) {
+  if (shuttingDown) return;
   const child = spawn(process.execPath, svc.args, {
     cwd: svc.cwd,
     env: svc.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+
+  children.set(svc.name, child);
 
   child.stdout.on('data', (chunk) => {
     process.stdout.write(`[${svc.name}] ${chunk}`);
@@ -61,15 +64,20 @@ for (const svc of services) {
   child.stderr.on('data', (chunk) => {
     process.stderr.write(`[${svc.name}] ${chunk}`);
   });
-  child.on('exit', (code) => {
-    if (!shuttingDown && code && code !== 0) {
-      console.error(`[${svc.name}] exited with code ${code}`);
-      shutdown(code);
-    }
+  child.on('exit', (code, signal) => {
+    if (shuttingDown) return;
+    console.error(
+      `[${svc.name}] exited (code=${code}, signal=${signal}); restarting in 1s...`,
+    );
+    setTimeout(() => startService(svc), 1000).unref();
   });
-
-  children.push(child);
 }
+
+for (const svc of services) {
+  startService(svc);
+}
+
+const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
 
 function targetPortFor(urlPath) {
   if (urlPath.startsWith('/api/portal')) return 4100;
@@ -90,23 +98,35 @@ const gateway = http.createServer((req, res) => {
       path: urlPath,
       method: req.method,
       headers,
+      agent,
     },
     (proxyRes) => {
-      res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      if (!res.headersSent) {
+        res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      }
       proxyRes.pipe(res);
     },
   );
 
   proxyReq.on('error', () => {
     if (!res.headersSent) {
-      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.writeHead(503, {
+        'Content-Type': 'application/json',
+        'Retry-After': '2',
+      });
     }
-    res.end(JSON.stringify({ message: 'Service starting, please retry.' }));
+    if (!res.writableEnded) {
+      res.end(JSON.stringify({ message: 'Service warming up, please retry.' }));
+    }
   });
 
+  req.on('aborted', () => proxyReq.destroy());
+  req.on('error', () => proxyReq.destroy());
   req.pipe(proxyReq);
 });
 
 gateway.listen(publicPort, '0.0.0.0', () => {
-  console.log(`[gateway] Routing public port ${publicPort} -> web(3002), portal(3001), api(4000), portal-api(4100)`);
+  console.log(
+    `[gateway] Routing public port ${publicPort} -> web(3002), portal(3001), api(4000), portal-api(4100)`,
+  );
 });
