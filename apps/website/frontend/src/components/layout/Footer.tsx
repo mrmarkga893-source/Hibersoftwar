@@ -130,6 +130,16 @@ export function Footer() {
               Partner Sign In
             </Link>
             <a
+              href={
+                process.env.NEXT_PUBLIC_PORTAL_URL || 'http://127.0.0.1:3001'
+              }
+              target="_blank"
+              rel="noreferrer"
+              className="w-fit font-semibold text-[#93c5fd] transition-colors hover:text-white"
+            >
+              Admin / Staff Portal
+            </a>
+            <a
               href="#planner"
               className="w-fit transition-colors hover:text-white"
             >

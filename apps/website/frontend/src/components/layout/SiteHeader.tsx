@@ -196,13 +196,43 @@ export function SiteHeader() {
                         );
                       })}
                     </div>
+                    <div className="mt-2 border-t border-line pt-2">
+                      <a
+                        href={
+                          process.env.NEXT_PUBLIC_PORTAL_URL ||
+                          'http://127.0.0.1:3001'
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setExploreOpen(false)}
+                        className="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[#f4f7ff]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="grid size-9 flex-none place-items-center rounded-xl bg-brand/10 text-brand">
+                            <Icon name="ShieldCheck" className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-[0.92rem] font-bold text-ink group-hover:text-brand">
+                              Admin / Staff Portal
+                            </div>
+                            <div className="truncate text-[0.77rem] text-mute">
+                              Co-Founder &amp; team dashboard sign in
+                            </div>
+                          </div>
+                        </div>
+                        <Icon
+                          name="ChevronRight"
+                          className="size-4 flex-none text-mute transition group-hover:translate-x-0.5 group-hover:text-brand"
+                        />
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>
             )}
 
             {/* Mobile-only Sign In / Sign Up inside drawer */}
-            <div className="mt-2 flex gap-2 min-[1181px]:hidden">
+            <div className="mt-2 flex flex-wrap gap-2 min-[1181px]:hidden">
               <Link
                 href="/partner?mode=signin"
                 onClick={() => setOpen(false)}
@@ -217,6 +247,18 @@ export function SiteHeader() {
               >
                 Sign Up
               </Link>
+              <a
+                href={
+                  process.env.NEXT_PUBLIC_PORTAL_URL ||
+                  'http://127.0.0.1:3001'
+                }
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setOpen(false)}
+                className="w-full rounded-xl border border-line bg-[#f8faff] px-4 py-2 text-center text-[0.85rem] font-bold text-ink"
+              >
+                Admin / Staff Portal
+              </a>
             </div>
           </div>
 
