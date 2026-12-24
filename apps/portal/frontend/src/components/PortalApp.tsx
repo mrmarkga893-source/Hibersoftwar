@@ -139,7 +139,7 @@ export function PortalApp() {
     };
 
     refresh();
-    const timer = window.setInterval(refresh, 4000);
+    const timer = window.setInterval(refresh, 8000);
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);

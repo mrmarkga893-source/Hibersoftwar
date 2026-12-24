@@ -10,25 +10,25 @@ const services = [
   {
     name: 'api',
     cwd: resolve(root, 'apps/website/backend'),
-    args: ['--max-old-space-size=140', 'dist/main.js'],
+    args: ['--optimize-for-size', '--max-old-space-size=96', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', API_PORT: '4000' },
   },
   {
     name: 'portal-api',
     cwd: resolve(root, 'apps/portal/backend'),
-    args: ['--max-old-space-size=140', 'dist/main.js'],
+    args: ['--optimize-for-size', '--max-old-space-size=96', 'dist/main.js'],
     env: { ...process.env, HOST: '127.0.0.1', PORTAL_API_PORT: '4100' },
   },
   {
     name: 'web',
     cwd: resolve(root, 'apps/website/frontend'),
-    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
+    args: ['--optimize-for-size', '--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3002'],
     env: { ...process.env, WEBSITE_API_URL: 'http://127.0.0.1:4000' },
   },
   {
     name: 'portal',
     cwd: resolve(root, 'apps/portal/frontend'),
-    args: ['--max-old-space-size=192', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
+    args: ['--optimize-for-size', '--max-old-space-size=128', nextBin, 'start', '-H', '127.0.0.1', '-p', '3001'],
     env: { ...process.env },
   },
 ];
