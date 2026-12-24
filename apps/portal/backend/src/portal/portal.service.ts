@@ -144,8 +144,8 @@ export class PortalService implements OnModuleInit {
     return this.saveChain;
   }
 
-  private async persist(user: TeamMember): Promise<PortalState> {
-    await this.save();
+  private persist(user: TeamMember): PortalState {
+    void this.save();
     return this.stateFor(user);
   }
 
@@ -245,9 +245,10 @@ export class PortalService implements OnModuleInit {
   }
 
   /** Push the published website content, then return the fresh state. */
-  private async publish(user: TeamMember): Promise<PortalState> {
-    await this.save();
-    await this.websiteSync.sync(this.data);
+  private publish(user: TeamMember): PortalState {
+    const snapshot = structuredClone(this.data);
+    void this.save();
+    void this.websiteSync.sync(snapshot);
     return this.stateFor(user);
   }
 
