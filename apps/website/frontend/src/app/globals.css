@@ -552,12 +552,11 @@
   }
 
   #team .track-x {
-    @apply mx-auto flex w-[min(1160px,92%)] flex-wrap justify-center gap-[1.2rem] pb-4;
+    @apply mx-auto grid w-[min(1220px,92%)] grid-cols-1 gap-5 pb-4 md:grid-cols-2 lg:grid-cols-3;
   }
 
   #team .mem {
-    @apply max-w-full p-[1.6rem];
-    flex: 0 1 420px;
+    @apply w-full max-w-full p-[1.6rem];
   }
 
   .founder,
