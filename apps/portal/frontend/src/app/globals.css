@@ -126,3 +126,29 @@ html.dark textarea {
 html.dark tr:hover {
   background-color: rgba(30, 41, 59, 0.55) !important;
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #printable-customer-paper,
+  #printable-customer-paper * {
+    visibility: visible !important;
+  }
+  #printable-customer-paper {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    background: #ffffff !important;
+    color: #0e1a30 !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

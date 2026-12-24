@@ -157,6 +157,11 @@ export interface Customer {
   website: boolean;
 }
 
+export interface ProjectChecklistItem {
+  label: string;
+  checked: boolean;
+}
+
 export interface Project {
   id: number;
   name: string;
@@ -174,6 +179,7 @@ export interface Project {
   requirements?: string;
   designNotes?: string;
   techStack?: string;
+  checklist?: ProjectChecklistItem[];
 }
 
 export interface Invoice {

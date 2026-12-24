@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -134,6 +135,16 @@ export class AddCustomerDto {
   contact!: string;
 }
 
+export class ProjectChecklistItemDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  label!: string;
+
+  @IsBoolean()
+  checked!: boolean;
+}
+
 export class AddProjectDto {
   @IsString()
   @MinLength(1)
@@ -202,6 +213,13 @@ export class AddProjectDto {
   @IsString()
   @MaxLength(300)
   techStack?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => ProjectChecklistItemDto)
+  checklist?: ProjectChecklistItemDto[];
 }
 
 export class UpdateProjectDto {
@@ -280,6 +298,13 @@ export class UpdateProjectDto {
   @IsString()
   @MaxLength(300)
   techStack?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => ProjectChecklistItemDto)
+  checklist?: ProjectChecklistItemDto[];
 }
 
 export class MoveProjectDto {

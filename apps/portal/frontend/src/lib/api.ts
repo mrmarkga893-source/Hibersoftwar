@@ -342,6 +342,7 @@ export const portalApi = {
     requirements?: string;
     designNotes?: string;
     techStack?: string;
+    checklist?: { label: string; checked: boolean }[];
   }) {
     return action('/projects', payload);
   },
@@ -363,6 +364,7 @@ export const portalApi = {
       requirements?: string;
       designNotes?: string;
       techStack?: string;
+      checklist?: { label: string; checked: boolean }[];
     },
   ) {
     return call<PortalState>('PATCH', `/projects/${id}`, payload);

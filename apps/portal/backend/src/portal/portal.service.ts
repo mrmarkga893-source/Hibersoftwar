@@ -838,6 +838,10 @@ export class PortalService implements OnModuleInit {
       requirements: dto.requirements?.trim() ?? '',
       designNotes: dto.designNotes?.trim() ?? '',
       techStack: dto.techStack?.trim() ?? '',
+      checklist: dto.checklist?.map((item) => ({
+        label: item.label.trim(),
+        checked: Boolean(item.checked),
+      })),
     });
     this.log('prj', `Project registered: ${dto.name.trim()}`);
     return this.persist(user);
@@ -881,6 +885,12 @@ export class PortalService implements OnModuleInit {
     if (dto.designNotes !== undefined)
       project.designNotes = dto.designNotes.trim();
     if (dto.techStack !== undefined) project.techStack = dto.techStack.trim();
+    if (dto.checklist !== undefined) {
+      project.checklist = dto.checklist.map((item) => ({
+        label: item.label.trim(),
+        checked: Boolean(item.checked),
+      }));
+    }
     this.log('prj', `Project updated: ${project.name}`);
     return this.persist(user);
   }

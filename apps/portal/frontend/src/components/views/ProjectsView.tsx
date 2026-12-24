@@ -4,13 +4,23 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { portalApi } from '@/lib/api';
 import { addDaysIso, etb, plural, STAGES, TONE } from '@/lib/portal';
 import { badgeClass, buttonClass } from '@/lib/ui';
-import type { Project, ViewProps } from '@/lib/types';
+import type { Project, ProjectChecklistItem, ViewProps } from '@/lib/types';
 import { Icon } from '../Icon';
 import { PortalModal } from '../PortalModal';
 
 const PRIORITIES = ['Standard', 'High', 'Urgent'];
 
-export function ProjectsView({ state, today, busy, run }: ViewProps) {
+const DEFAULT_CHECKLIST: ProjectChecklistItem[] = [
+  { label: 'Customer Requirements Gathered & Approved', checked: true },
+  { label: 'UI/UX Design & Wireframes Approved', checked: false },
+  { label: 'Database & Backend API Setup', checked: false },
+  { label: 'Core System Modules Built', checked: false },
+  { label: 'Testing & Quality Assurance', checked: false },
+  { label: 'User Training & Handover', checked: false },
+  { label: 'Live Deployment & Support', checked: false },
+];
+
+export function ProjectsView({ state, today, busy, run, toast }: ViewProps) {
   const { customers, team, projects } = state.data;
   const firstCustomer = customers[0]?.name ?? '';
   const firstOwner = team[0]?.name ?? '';
@@ -19,10 +29,14 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
   const [stageFilter, setStageFilter] = useState('All');
   const [layout, setLayout] = useState<'both' | 'board' | 'table'>('both');
 
-  // Add / Edit Modal state
+  // Add / Edit / View / Print Paper Modal state
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [viewing, setViewing] = useState<Project | null>(null);
+  const [printing, setPrinting] = useState<Project | null>(null);
+  const [paperChecklist, setPaperChecklist] = useState<ProjectChecklistItem[]>(
+    [],
+  );
 
   const [name, setName] = useState('');
   const [customer, setCustomer] = useState(firstCustomer);
@@ -44,6 +58,10 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
   const [techStack, setTechStack] = useState(
     'Next.js, Node.js, Express, PostgreSQL',
   );
+  const [checklist, setChecklist] = useState<ProjectChecklistItem[]>(() =>
+    DEFAULT_CHECKLIST.map((item) => ({ ...item })),
+  );
+  const [newCheckLabel, setNewCheckLabel] = useState('');
 
   const resetForm = () => {
     setEditing(null);
@@ -63,6 +81,8 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
     setRequirements('');
     setDesignNotes('');
     setTechStack('Next.js, Node.js, Express, PostgreSQL');
+    setChecklist(DEFAULT_CHECKLIST.map((item) => ({ ...item })));
+    setNewCheckLabel('');
   };
 
   const openAdd = () => {
@@ -90,7 +110,22 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
     setTechStack(
       project.techStack || 'Next.js, Node.js, Express, PostgreSQL',
     );
+    setChecklist(
+      project.checklist && project.checklist.length > 0
+        ? project.checklist.map((item) => ({ ...item }))
+        : DEFAULT_CHECKLIST.map((item) => ({ ...item })),
+    );
+    setNewCheckLabel('');
     setFormOpen(true);
+  };
+
+  const openPaper = (project: Project) => {
+    setPaperChecklist(
+      project.checklist && project.checklist.length > 0
+        ? project.checklist.map((item) => ({ ...item }))
+        : DEFAULT_CHECKLIST.map((item) => ({ ...item })),
+    );
+    setPrinting(project);
   };
 
   const filteredProjects = useMemo(() => {
@@ -159,6 +194,7 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
           requirements,
           designNotes,
           techStack,
+          checklist,
         });
       }
 
@@ -177,6 +213,7 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
         requirements,
         designNotes,
         techStack,
+        checklist,
       });
     }, editing ? 'Project updated' : 'Project registered');
 
@@ -403,6 +440,13 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
                             >
                               Edit
                             </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center justify-center rounded-lg border border-brand/30 bg-tint px-2 py-1 text-[0.76rem] font-bold text-brand transition hover:bg-brand hover:text-white"
+                              onClick={() => openPaper(project)}
+                            >
+                              Paper
+                            </button>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -532,6 +576,13 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
                           className={buttonClass('outline', { small: true })}
                         >
                           Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openPaper(project)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-brand/30 bg-tint px-2.5 py-1 text-[0.78rem] font-bold text-brand transition hover:bg-brand hover:text-white"
+                        >
+                          Print Paper
                         </button>
                       </div>
                     </td>
@@ -816,6 +867,73 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
             </div>
           </div>
 
+          {/* 4. Customer Deliverable Checklist (Checkboxes) */}
+          <div className="rounded-xl border border-line bg-[#f8faff] p-4">
+            <h3 className="mb-1 font-display text-[0.95rem] font-bold text-ink">
+              4. Deliverable &amp; Requirement Checkboxes
+            </h3>
+            <p className="mb-3 text-[0.78rem] text-mute">
+              These checkboxes appear on the printable customer paper.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {checklist.map((item, idx) => (
+                <div
+                  key={`${item.label}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2"
+                >
+                  <label className="flex flex-1 cursor-pointer items-center gap-2 text-[0.84rem] font-semibold text-ink">
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      onChange={() =>
+                        setChecklist((prev) =>
+                          prev.map((entry, i) =>
+                            i === idx
+                              ? { ...entry, checked: !entry.checked }
+                              : entry,
+                          ),
+                        )
+                      }
+                      className="size-4 accent-brand"
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Remove checklist item"
+                    onClick={() =>
+                      setChecklist((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="text-[0.85rem] font-bold text-mute hover:text-bad"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={newCheckLabel}
+                onChange={(e) => setNewCheckLabel(e.target.value)}
+                placeholder="Add custom checkbox item (e.g. Barcode Scanner Setup)"
+                className="flex-1 rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const label = newCheckLabel.trim();
+                  if (!label) return;
+                  setChecklist((prev) => [...prev, { label, checked: false }]);
+                  setNewCheckLabel('');
+                }}
+                className={buttonClass('outline', { small: true })}
+              >
+                + Add Box
+              </button>
+            </div>
+          </div>
+
           <div className="flex items-center justify-end gap-2.5 border-t border-line pt-4">
             <button
               type="button"
@@ -932,12 +1050,257 @@ export function ProjectsView({ state, today, busy, run }: ViewProps) {
                 onClick={() => {
                   const target = viewing;
                   setViewing(null);
+                  openPaper(target);
+                }}
+                className={buttonClass('outline')}
+              >
+                Print Paper
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = viewing;
+                  setViewing(null);
                   openEdit(target);
                 }}
                 className={buttonClass('primary')}
               >
                 Edit Project
               </button>
+            </div>
+          </div>
+        ) : null}
+      </PortalModal>
+
+      {/* Printable Customer Paper Modal */}
+      <PortalModal
+        open={Boolean(printing)}
+        title="Printable Customer Requirement & Deliverable Paper"
+        subtitle="Check boxes, save, print to PDF/paper, or copy to send directly to the customer."
+        onClose={() => setPrinting(null)}
+      >
+        {printing ? (
+          <div className="grid gap-4">
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[#f8faff] p-3">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        portalApi.updateProject(printing.id, {
+                          checklist: paperChecklist,
+                        }),
+                      'Checklist saved',
+                    )
+                  }
+                  className={buttonClass('outline', { small: true })}
+                >
+                  Save Checkboxes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const summary = [
+                      `HIBRET SOFTWARE SOLUTIONS - PROJECT & REQUIREMENT SHEET`,
+                      `Project: ${printing.name} (#${printing.id})`,
+                      `Customer: ${printing.customer}${
+                        printing.contactPerson
+                          ? ` (${printing.contactPerson})`
+                          : ''
+                      }`,
+                      `Stage: ${printing.stage} (${printing.progress}%) | Due: ${printing.due} | Budget: ${etb(printing.budget)}`,
+                      ``,
+                      `CHECKLIST:`,
+                      ...paperChecklist.map(
+                        (item) =>
+                          `${item.checked ? '[x]' : '[ ]'} ${item.label}`,
+                      ),
+                      ``,
+                      `REQUIREMENTS:`,
+                      printing.requirements || 'As agreed.',
+                      ``,
+                      `DESIGN & ARCHITECTURE:`,
+                      printing.designNotes || 'Standard Hibret architecture.',
+                    ].join('\n');
+                    void navigator.clipboard?.writeText(summary);
+                    toast('Copied customer paper summary');
+                  }}
+                  className={buttonClass('outline', { small: true })}
+                >
+                  Copy for Customer
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className={buttonClass('primary', { small: true })}
+              >
+                Print / Save PDF
+              </button>
+            </div>
+
+            <div
+              id="printable-customer-paper"
+              className="rounded-xl border border-line bg-white p-6 text-ink"
+            >
+              {/* Official Letterhead */}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl bg-brand font-display text-[1.25rem] font-black text-white">
+                    H
+                  </span>
+                  <div>
+                    <h2 className="font-display text-[1.25rem] font-extrabold text-ink">
+                      Hibret Software Solutions
+                    </h2>
+                    <p className="text-[0.8rem] text-mute">
+                      Customer Requirements, Design &amp; Deliverable Sheet
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right text-[0.78rem] text-mute">
+                  <div>
+                    <strong className="text-ink">Ref:</strong> #PRJ-
+                    {printing.id}
+                  </div>
+                  <div>
+                    <strong className="text-ink">Date:</strong> {today}
+                  </div>
+                  <div>
+                    <strong className="text-ink">Due:</strong> {printing.due}
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer & Project Meta */}
+              <div className="mt-4 grid gap-3 rounded-lg border border-line bg-[#f8faff] p-3.5 text-[0.84rem] sm:grid-cols-2">
+                <div>
+                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                    Customer / Organization
+                  </span>
+                  <b className="text-ink">{printing.customer}</b>
+                  {printing.businessType ? (
+                    <span className="block text-[0.78rem] text-mute">
+                      Industry: {printing.businessType}
+                    </span>
+                  ) : null}
+                </div>
+                <div>
+                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                    Contact Person
+                  </span>
+                  <b className="text-ink">{printing.contactPerson || '—'}</b>
+                  <span className="block text-[0.78rem] text-mute">
+                    {[printing.contactPhone, printing.contactEmail]
+                      .filter(Boolean)
+                      .join(' · ') || '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                    Project Title
+                  </span>
+                  <b className="text-ink">{printing.name}</b>
+                </div>
+                <div>
+                  <span className="block text-[0.72rem] font-bold uppercase text-mute">
+                    Budget &amp; Status
+                  </span>
+                  <b className="text-ink">
+                    {etb(printing.budget)} · {printing.stage} (
+                    {printing.progress}%)
+                  </b>
+                </div>
+              </div>
+
+              {/* Deliverable Checkboxes */}
+              <div className="mt-5">
+                <h3 className="mb-2.5 font-display text-[0.95rem] font-bold uppercase tracking-wide text-ink">
+                  Deliverables &amp; Scope Checklist
+                </h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {paperChecklist.map((item, idx) => (
+                    <label
+                      key={`${item.label}-${idx}`}
+                      className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line px-3 py-2 text-[0.84rem]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={item.checked}
+                        onChange={() =>
+                          setPaperChecklist((prev) =>
+                            prev.map((entry, i) =>
+                              i === idx
+                                ? { ...entry, checked: !entry.checked }
+                                : entry,
+                            ),
+                          )
+                        }
+                        className="mt-0.5 size-4 flex-none accent-brand"
+                      />
+                      <span
+                        className={
+                          item.checked
+                            ? 'font-bold text-ink'
+                            : 'font-medium text-ink'
+                        }
+                      >
+                        {item.label}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Requirements & Design Notes */}
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-line p-3">
+                  <h4 className="mb-1 text-[0.8rem] font-extrabold uppercase text-mute">
+                    Customer Requirements
+                  </h4>
+                  <p className="whitespace-pre-wrap text-[0.82rem] leading-relaxed text-ink">
+                    {printing.requirements || 'As discussed and agreed.'}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line p-3">
+                  <h4 className="mb-1 text-[0.8rem] font-extrabold uppercase text-mute">
+                    Design &amp; Tech Stack
+                  </h4>
+                  <p className="whitespace-pre-wrap text-[0.82rem] leading-relaxed text-ink">
+                    {printing.designNotes || 'Standard Hibret UI/UX & API.'}
+                  </p>
+                  {printing.techStack ? (
+                    <p className="mt-1.5 text-[0.78rem] font-bold text-brand">
+                      Stack: {printing.techStack}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Signature Lines */}
+              <div className="mt-8 grid gap-8 border-t border-line pt-6 text-[0.8rem] text-mute sm:grid-cols-2">
+                <div>
+                  <div className="h-8 border-b border-ink/40" />
+                  <p className="mt-1.5 font-bold text-ink">
+                    Customer Approval &amp; Signature
+                  </p>
+                  <p>
+                    {printing.contactPerson || printing.customer} · Date: ____ /
+                    ____ / 20____
+                  </p>
+                </div>
+                <div>
+                  <div className="h-8 border-b border-ink/40" />
+                  <p className="mt-1.5 font-bold text-ink">
+                    Hibret Software Solutions
+                  </p>
+                  <p>
+                    {printing.owner || 'Co-Founder'} · Date: {today}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         ) : null}
