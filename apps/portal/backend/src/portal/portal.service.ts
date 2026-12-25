@@ -285,8 +285,12 @@ export class PortalService implements OnModuleInit {
   private stateFor(user: TeamMember): PortalState {
     const cloned = structuredClone(this.data);
     cloned.team = cloned.team.map(({ password: _pw, ...rest }) => rest);
+    const me = user.email.toLowerCase();
     cloned.notebook = (this.data.notebook ?? []).filter(
-      (entry) => entry.ownerEmail.toLowerCase() === user.email.toLowerCase(),
+      (entry) =>
+        entry.ownerEmail.toLowerCase() === me ||
+        entry.visibility === 'team' ||
+        (entry.mentions ?? []).some((m) => m.toLowerCase() === me),
     );
     return {
       user: {
@@ -1216,6 +1220,9 @@ export class PortalService implements OnModuleInit {
       planType: dto.planType ?? 'Daily',
       source: dto.source?.trim() || '',
       keyTakeaway: dto.keyTakeaway?.trim() || '',
+      visibility: dto.visibility ?? 'private',
+      mentions: (dto.mentions ?? []).map((m) => m.trim().toLowerCase()).filter(Boolean),
+      comments: dto.comments ?? [],
       targetDate: dto.targetDate ?? this.today(),
       priority: dto.priority ?? 'Normal',
       color: dto.color ?? 'blue',
@@ -1237,10 +1244,13 @@ export class PortalService implements OnModuleInit {
   ) {
     const user = this.requireUser(authorization);
     this.assert(user, 'notes');
+    const me = user.email.toLowerCase();
     const entry = (this.data.notebook ?? []).find(
       (item) =>
         item.id === id &&
-        item.ownerEmail.toLowerCase() === user.email.toLowerCase(),
+        (item.ownerEmail.toLowerCase() === me ||
+          item.visibility === 'team' ||
+          (item.mentions ?? []).some((m) => m.toLowerCase() === me)),
     );
     if (!entry) throw new NotFoundException('Notebook entry not found.');
     entry.title = dto.title.trim();
@@ -1248,6 +1258,13 @@ export class PortalService implements OnModuleInit {
     if (dto.planType !== undefined) entry.planType = dto.planType;
     if (dto.source !== undefined) entry.source = dto.source.trim();
     if (dto.keyTakeaway !== undefined) entry.keyTakeaway = dto.keyTakeaway.trim();
+    if (dto.visibility !== undefined) entry.visibility = dto.visibility;
+    if (dto.mentions !== undefined) {
+      entry.mentions = dto.mentions.map((m) => m.trim().toLowerCase()).filter(Boolean);
+    }
+    if (dto.comments !== undefined) {
+      entry.comments = dto.comments;
+    }
     if (dto.targetDate !== undefined) entry.targetDate = dto.targetDate;
     if (dto.priority !== undefined) entry.priority = dto.priority;
     if (dto.color !== undefined) entry.color = dto.color;

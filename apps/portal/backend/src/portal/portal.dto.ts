@@ -397,6 +397,27 @@ export class SavePersonalNoteDto {
   keyTakeaway?: string;
 
   @IsOptional()
+  @IsIn(['private', 'shared', 'team'])
+  visibility?: 'private' | 'shared' | 'team';
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  mentions?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(60)
+  comments?: Array<{
+    id: string;
+    authorName: string;
+    authorEmail: string;
+    text: string;
+    createdAt: string;
+  }>;
+
+  @IsOptional()
   @Matches(DATE)
   targetDate?: string;
 

@@ -205,6 +205,14 @@ export interface PersonalNoteTask {
   done: boolean;
 }
 
+export interface PersonalNoteComment {
+  id: string;
+  authorName: string;
+  authorEmail: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface PersonalNote {
   id: string;
   ownerEmail: string;
@@ -214,6 +222,9 @@ export interface PersonalNote {
   planType: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo' | 'Reading & Books';
   source?: string;
   keyTakeaway?: string;
+  visibility?: 'private' | 'shared' | 'team';
+  mentions?: string[];
+  comments?: PersonalNoteComment[];
   targetDate: string;
   priority: 'Normal' | 'High' | 'Urgent';
   color: 'blue' | 'amber' | 'emerald' | 'purple';

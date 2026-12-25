@@ -5,6 +5,7 @@ import { portalApi } from '@/lib/api';
 import { buttonClass } from '@/lib/ui';
 import type {
   PersonalNote,
+  PersonalNoteComment,
   PersonalNoteTask,
   ViewProps,
 } from '@/lib/types';
@@ -13,19 +14,14 @@ import { Icon } from '../Icon';
 type PlanType = PersonalNote['planType'];
 type PriorityType = PersonalNote['priority'];
 type ColorType = PersonalNote['color'];
+type VisibilityType = NonNullable<PersonalNote['visibility']>;
 
-const SECTIONS: Array<{
-  id: PlanType;
-  label: string;
-  dot: string;
-  tabBg: string;
-  defaultColor: ColorType;
-}> = [
-  { id: 'Daily', label: 'Daily Plans', dot: 'bg-[#2f5bff]', tabBg: 'bg-blue-50 text-brand border-blue-200', defaultColor: 'blue' },
-  { id: 'Weekly', label: 'Weekly Goals', dot: 'bg-emerald-600', tabBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', defaultColor: 'emerald' },
-  { id: 'Team Activity', label: 'Team Activity', dot: 'bg-indigo-600', tabBg: 'bg-indigo-50 text-indigo-700 border-indigo-200', defaultColor: 'blue' },
-  { id: 'Reading & Books', label: 'Reading & Books', dot: 'bg-amber-500', tabBg: 'bg-amber-50 text-amber-800 border-amber-200', defaultColor: 'amber' },
-  { id: 'Idea / Memo', label: 'Ideas & Memos', dot: 'bg-purple-600', tabBg: 'bg-purple-50 text-purple-700 border-purple-200', defaultColor: 'purple' },
+const SECTIONS: Array<{ id: PlanType; label: string; dot: string; defaultColor: ColorType }> = [
+  { id: 'Daily', label: 'Daily', dot: 'bg-[#2f5bff]', defaultColor: 'blue' },
+  { id: 'Weekly', label: 'Weekly', dot: 'bg-emerald-600', defaultColor: 'emerald' },
+  { id: 'Team Activity', label: 'Team Activity', dot: 'bg-indigo-600', defaultColor: 'blue' },
+  { id: 'Reading & Books', label: 'Reading & Books', dot: 'bg-amber-500', defaultColor: 'amber' },
+  { id: 'Idea / Memo', label: 'Ideas', dot: 'bg-purple-600', defaultColor: 'purple' },
 ];
 
 const PRIORITIES: PriorityType[] = ['Normal', 'High', 'Urgent'];
@@ -39,7 +35,7 @@ const COLOR_STYLES: Record<
     accent: 'bg-[#2f5bff]',
     badge: 'bg-blue-50 text-brand',
     swatch: 'bg-[#2f5bff]',
-    label: 'Hibret Blue',
+    label: 'Blue',
   },
   emerald: {
     border: 'border-emerald-200',
@@ -66,27 +62,32 @@ const COLOR_STYLES: Record<
 
 export function NotebookView({ state, today, busy, run }: ViewProps) {
   const notes = state.data.notebook ?? [];
+  const team = state.data.team ?? [];
   const { user } = state;
+  const myEmail = user.email.toLowerCase();
 
-  // Section & Page selection (OneNote 3-pane state)
-  const [activeSection, setActiveSection] = useState<'All' | 'Pinned' | PlanType>('All');
+  const [activeTab, setActiveTab] = useState<'All' | 'Private' | 'Shared' | 'Pinned' | PlanType>('All');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [query, setQuery] = useState('');
 
-  // Quick-capture bar for instant Reading Notes & New Ideas
+  // Quick-capture bar for Reading Notes & New Ideas
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickType, setQuickType] = useState<'Reading & Books' | 'Idea / Memo'>('Reading & Books');
   const [quickTitle, setQuickTitle] = useState('');
   const [quickSource, setQuickSource] = useState('');
   const [quickTakeaway, setQuickTakeaway] = useState('');
 
-  // Page Canvas Editor state
+  // Page Editor state
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [planType, setPlanType] = useState<PlanType>('Daily');
   const [source, setSource] = useState('');
   const [keyTakeaway, setKeyTakeaway] = useState('');
+  const [visibility, setVisibility] = useState<VisibilityType>('private');
+  const [mentions, setMentions] = useState<string[]>([]);
+  const [comments, setComments] = useState<PersonalNoteComment[]>([]);
+  const [newComment, setNewComment] = useState('');
   const [targetDate, setTargetDate] = useState(today);
   const [priority, setPriority] = useState<PriorityType>('Normal');
   const [color, setColor] = useState<ColorType>('blue');
@@ -100,29 +101,38 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     return [...notes]
       .sort((a, b) => Number(b.pinned) - Number(a.pinned))
       .filter((note) => {
-        if (activeSection === 'Pinned' && !note.pinned) return false;
+        const isShared =
+          note.visibility === 'team' ||
+          note.visibility === 'shared' ||
+          (note.mentions?.length ?? 0) > 0 ||
+          note.ownerEmail.toLowerCase() !== myEmail;
+
+        if (activeTab === 'Pinned' && !note.pinned) return false;
+        if (activeTab === 'Private' && isShared) return false;
+        if (activeTab === 'Shared' && !isShared) return false;
         if (
-          activeSection !== 'All' &&
-          activeSection !== 'Pinned' &&
-          note.planType !== activeSection
+          activeTab !== 'All' &&
+          activeTab !== 'Pinned' &&
+          activeTab !== 'Private' &&
+          activeTab !== 'Shared' &&
+          note.planType !== activeTab
         ) {
           return false;
         }
         if (!q) return true;
-        return `${note.title} ${note.content} ${note.source ?? ''} ${note.keyTakeaway ?? ''} ${note.planType} ${note.targetDate} ${note.tasks
+        return `${note.title} ${note.content} ${note.source ?? ''} ${note.keyTakeaway ?? ''} ${note.ownerName} ${note.planType} ${(note.mentions ?? []).join(' ')} ${note.tasks
           .map((t) => t.label)
           .join(' ')}`
           .toLowerCase()
           .includes(q);
       });
-  }, [notes, activeSection, query]);
+  }, [notes, activeTab, query, myEmail]);
 
   const activeNote = useMemo(
     () => (isCreatingNew ? null : notes.find((n) => n.id === selectedId) ?? null),
     [notes, selectedId, isCreatingNew],
   );
 
-  // Auto-select first visible page when none selected
   useEffect(() => {
     if (isCreatingNew) return;
     if (selectedId && notes.some((n) => n.id === selectedId)) return;
@@ -133,7 +143,6 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     }
   }, [notes, visibleNotes, selectedId, isCreatingNew]);
 
-  // Sync editor fields when selected note changes
   useEffect(() => {
     if (!activeNote) return;
     setTitle(activeNote.title);
@@ -141,6 +150,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setPlanType(activeNote.planType);
     setSource(activeNote.source ?? '');
     setKeyTakeaway(activeNote.keyTakeaway ?? '');
+    setVisibility(activeNote.visibility ?? 'private');
+    setMentions(activeNote.mentions ?? []);
+    setComments(activeNote.comments ?? []);
+    setNewComment('');
     setTargetDate(activeNote.targetDate || today);
     setPriority(activeNote.priority);
     setColor(activeNote.color);
@@ -153,7 +166,12 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const startNewPage = (presetSection?: PlanType) => {
     const section =
       presetSection ??
-      (activeSection !== 'All' && activeSection !== 'Pinned' ? activeSection : 'Daily');
+      (activeTab !== 'All' &&
+      activeTab !== 'Pinned' &&
+      activeTab !== 'Private' &&
+      activeTab !== 'Shared'
+        ? activeTab
+        : 'Daily');
     const secMeta = SECTIONS.find((s) => s.id === section);
     setIsCreatingNew(true);
     setSelectedId(null);
@@ -162,6 +180,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setPlanType(section);
     setSource('');
     setKeyTakeaway('');
+    setVisibility(activeTab === 'Shared' ? 'shared' : 'private');
+    setMentions([]);
+    setComments([]);
+    setNewComment('');
     setTargetDate(today);
     setPriority('Normal');
     setColor(secMeta?.defaultColor ?? 'blue');
@@ -176,7 +198,6 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setSelectedId(note.id);
   };
 
-  // KPI metrics
   const totalTasks = notes.reduce((sum, n) => sum + n.tasks.length, 0);
   const doneTasks = notes.reduce(
     (sum, n) => sum + n.tasks.filter((t) => t.done).length,
@@ -184,28 +205,40 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   );
   const overallProgress =
     totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
-  const pinnedCount = notes.filter((n) => n.pinned).length;
+
+  const sharedCount = notes.filter(
+    (n) =>
+      n.visibility === 'team' ||
+      n.visibility === 'shared' ||
+      (n.mentions?.length ?? 0) > 0 ||
+      n.ownerEmail.toLowerCase() !== myEmail,
+  ).length;
+
+  const buildPayload = (overrides?: Partial<PersonalNote>) => ({
+    title: (overrides?.title ?? title).trim() || 'Untitled Note',
+    content: overrides?.content ?? content,
+    planType: overrides?.planType ?? planType,
+    source: (overrides?.source ?? source).trim(),
+    keyTakeaway: (overrides?.keyTakeaway ?? keyTakeaway).trim(),
+    visibility: overrides?.visibility ?? visibility,
+    mentions: overrides?.mentions ?? mentions,
+    comments: overrides?.comments ?? comments,
+    targetDate: overrides?.targetDate ?? targetDate,
+    priority: overrides?.priority ?? priority,
+    color: overrides?.color ?? color,
+    tasks: overrides?.tasks ?? tasks,
+    pinned: overrides?.pinned ?? pinned,
+  });
 
   const savePage = async (event?: FormEvent) => {
     if (event) event.preventDefault();
     if (!title.trim()) return;
-    const payload = {
-      title: title.trim(),
-      content,
-      planType,
-      source: source.trim(),
-      keyTakeaway: keyTakeaway.trim(),
-      targetDate,
-      priority,
-      color,
-      tasks,
-      pinned,
-    };
+    const payload = buildPayload();
 
     if (activeNote && !isCreatingNew) {
       await run(
         () => portalApi.updatePersonalNote(activeNote.id, payload),
-        'Page saved to your private notebook',
+        'Note saved',
       );
       setDirty(false);
     } else {
@@ -217,7 +250,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           setSelectedId(created.id);
         }
         return res;
-      }, 'New page added to your notebook');
+      }, 'Note added to your notebook');
       setDirty(false);
     }
   };
@@ -232,6 +265,9 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
         planType: quickType,
         source: quickSource.trim(),
         keyTakeaway: quickTakeaway.trim(),
+        visibility: 'private',
+        mentions: [],
+        comments: [],
         targetDate: today,
         priority: 'Normal',
         color: quickType === 'Reading & Books' ? 'amber' : 'purple',
@@ -240,16 +276,28 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
       });
       const created = res.data.notebook?.[0];
       if (created) {
-        setActiveSection(quickType);
+        setActiveTab(quickType);
         setIsCreatingNew(false);
         setSelectedId(created.id);
       }
       return res;
-    }, quickType === 'Reading & Books' ? 'Reading note saved' : 'New idea saved');
+    }, quickType === 'Reading & Books' ? 'Reading note saved' : 'Idea saved');
     setQuickTitle('');
     setQuickSource('');
     setQuickTakeaway('');
     setQuickOpen(false);
+  };
+
+  const toggleMention = (email: string) => {
+    const normalized = email.toLowerCase();
+    const nextMentions = mentions.includes(normalized)
+      ? mentions.filter((m) => m !== normalized)
+      : [...mentions, normalized];
+    const nextVisibility: VisibilityType =
+      nextMentions.length > 0 && visibility === 'private' ? 'shared' : visibility;
+    setMentions(nextMentions);
+    setVisibility(nextVisibility);
+    setDirty(true);
   };
 
   const toggleTaskLive = (idx: number) => {
@@ -259,19 +307,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
       const doneNow = nextTasks.filter((t) => t.done).length;
       const allDone = nextTasks.length > 0 && doneNow === nextTasks.length;
       void run(
-        () =>
-          portalApi.updatePersonalNote(activeNote.id, {
-            title: title.trim() || activeNote.title,
-            content,
-            planType,
-            source: source.trim(),
-            keyTakeaway: keyTakeaway.trim(),
-            targetDate,
-            priority,
-            color,
-            tasks: nextTasks,
-            pinned,
-          }),
+        () => portalApi.updatePersonalNote(activeNote.id, buildPayload({ tasks: nextTasks })),
         allDone
           ? `Goal achieved! "${title || activeNote.title}" is 100% done`
           : `Checklist updated (${doneNow}/${nextTasks.length})`,
@@ -289,20 +325,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setNewTask('');
     if (activeNote && !isCreatingNew) {
       void run(
-        () =>
-          portalApi.updatePersonalNote(activeNote.id, {
-            title: title.trim() || activeNote.title,
-            content,
-            planType,
-            source: source.trim(),
-            keyTakeaway: keyTakeaway.trim(),
-            targetDate,
-            priority,
-            color,
-            tasks: nextTasks,
-            pinned,
-          }),
-        'Task added to page',
+        () => portalApi.updatePersonalNote(activeNote.id, buildPayload({ tasks: nextTasks })),
+        'Task added',
       );
     } else {
       setDirty(true);
@@ -314,19 +338,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setTasks(nextTasks);
     if (activeNote && !isCreatingNew) {
       void run(
-        () =>
-          portalApi.updatePersonalNote(activeNote.id, {
-            title: title.trim() || activeNote.title,
-            content,
-            planType,
-            source: source.trim(),
-            keyTakeaway: keyTakeaway.trim(),
-            targetDate,
-            priority,
-            color,
-            tasks: nextTasks,
-            pinned,
-          }),
+        () => portalApi.updatePersonalNote(activeNote.id, buildPayload({ tasks: nextTasks })),
         'Task removed',
       );
     } else {
@@ -334,66 +346,70 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     }
   };
 
-  const insertSnippet = (snippet: string) => {
-    setContent((prev) => (prev ? `${prev}\n${snippet}` : snippet));
-    setDirty(true);
-  };
-
-  const convertLinesToTasks = () => {
-    const extracted = content
-      .split('\n')
-      .map((l) => l.replace(/^[•\-*]\s*/, '').trim())
-      .filter(Boolean)
-      .slice(0, 20)
-      .map((label) => ({ label, done: false }));
-    if (extracted.length === 0) return;
-    setTasks((prev) => [...prev, ...extracted]);
-    setDirty(true);
+  const addComment = () => {
+    const text = newComment.trim();
+    if (!text) return;
+    const entry: PersonalNoteComment = {
+      id: `cmt-${Date.now()}`,
+      authorName: user.name,
+      authorEmail: user.email,
+      text,
+      createdAt: new Date().toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+    const nextComments = [...comments, entry];
+    setComments(nextComments);
+    setNewComment('');
+    if (activeNote && !isCreatingNew) {
+      void run(
+        () => portalApi.updatePersonalNote(activeNote.id, buildPayload({ comments: nextComments })),
+        'Comment posted',
+      );
+    } else {
+      setDirty(true);
+    }
   };
 
   const activeTheme = COLOR_STYLES[color] ?? COLOR_STYLES.blue;
   const pageDoneCount = tasks.filter((t) => t.done).length;
   const pageProgress = tasks.length > 0 ? Math.round((pageDoneCount / tasks.length) * 100) : 0;
-  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const isOwner = !activeNote || activeNote.ownerEmail.toLowerCase() === myEmail;
+  const showSourceFields =
+    planType === 'Reading & Books' ||
+    planType === 'Idea / Memo' ||
+    Boolean(source) ||
+    Boolean(keyTakeaway);
 
   return (
     <div className="grid gap-4">
-      {/* OneNote Top Ribbon */}
+      {/* Clean Simple Header + Action Bar */}
       <div className="rounded-[18px] border border-line bg-white p-4 shadow-[0_6px_20px_rgba(14,26,48,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2f5bff] to-purple-600 text-white shadow-sm">
-                <Icon name="book-open" />
-              </span>
-              <h1 className="font-display text-[1.45rem] font-bold text-ink">
-                {user.name}&apos;s Notebook
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2f5bff] to-purple-600 text-white shadow-sm">
+              <Icon name="book-open" />
+            </span>
+            <div>
+              <h1 className="font-display text-[1.35rem] font-bold text-ink">
+                Notebook &amp; Team Notes
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[0.72rem] font-bold text-emerald-800">
-                <Icon name="shield-check" />
-                Private Workspace
-              </span>
+              <p className="text-[0.8rem] text-mute">
+                Keep private plans &amp; reading notes, or <b>@mention</b> teammates like Basecamp to collaborate.
+              </p>
             </div>
-            <p className="mt-1 text-[0.82rem] text-mute">
-              Organize your plans, reading notes, and ideas in sections &amp; pages — private to {user.email}.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Overall Progress Pill */}
-            <div className="hidden sm:flex items-center gap-2.5 rounded-xl border border-line bg-[#f8faff] px-3 py-1.5">
-              <span className="text-[0.74rem] font-bold text-mute">Tasks</span>
-              <div className="h-2 w-20 overflow-hidden rounded-full bg-[#e6eaf3]">
-                <span
-                  className="block h-full rounded-full bg-gradient-to-r from-[#2f5bff] to-emerald-500 transition-all"
-                  style={{ width: `${overallProgress}%` }}
-                />
-              </div>
-              <span className="text-[0.76rem] font-extrabold text-emerald-700">
+            <div className="hidden sm:flex items-center gap-2 rounded-xl border border-line bg-[#f8faff] px-3 py-1.5 text-[0.76rem] font-bold">
+              <span className="text-mute">Tasks:</span>
+              <span className="text-emerald-700">
                 {doneTasks}/{totalTasks} ({overallProgress}%)
               </span>
             </div>
-
             <button
               type="button"
               onClick={() => setQuickOpen((prev) => !prev)}
@@ -401,20 +417,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
               className={buttonClass('outline', { small: true })}
             >
               <Icon name="book-open" />
-              {quickOpen ? 'Close Quick Capture' : 'Quick Reading / Idea'}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                void run(
-                  () => portalApi.addExampleNotes(),
-                  'Added 3 example pages to your notebook',
-                )
-              }
-              disabled={busy}
-              className={buttonClass('outline', { small: true })}
-            >
-              + 3 Examples
+              {quickOpen ? 'Close' : 'Quick Reading / Idea'}
             </button>
             <button
               type="button"
@@ -423,14 +426,39 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
               className={buttonClass('primary', { small: true })}
             >
               <Icon name="plus" />
-              New Page
+              New Note
             </button>
           </div>
         </div>
 
-        {/* Search Bar inside Ribbon */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <div className="relative min-w-[220px] flex-1 max-w-[380px]">
+        {/* Simple Filter Pills + Search */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'All', label: `All (${notes.length})` },
+                { id: 'Private', label: '🔒 Private' },
+                { id: 'Shared', label: `👥 Shared & @Mentions (${sharedCount})` },
+                { id: 'Pinned', label: '📌 Pinned' },
+                ...SECTIONS.map((s) => ({ id: s.id, label: s.label })),
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`rounded-xl px-3 py-1.5 text-[0.78rem] font-bold transition ${
+                  activeTab === tab.id
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'bg-page text-mute hover:text-ink'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative min-w-[200px] flex-1 max-w-[260px]">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute">
               <Icon name="search" />
             </span>
@@ -438,13 +466,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search pages, books, ideas, or tasks..."
-              className="w-full rounded-xl border border-line bg-page py-1.5 pl-9 pr-3 text-[0.84rem] font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none"
+              placeholder="Search notes, @mentions..."
+              className="w-full rounded-xl border border-line bg-page py-1.5 pl-9 pr-3 text-[0.82rem] font-semibold text-ink focus:border-brand focus:bg-white focus:outline-none"
             />
           </div>
-          <span className="text-[0.76rem] font-semibold text-mute">
-            Showing {visibleNotes.length} of {notes.length} pages
-          </span>
         </div>
       </div>
 
@@ -455,29 +480,17 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           className="rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-purple-50/60 p-4 shadow-[0_10px_28px_rgba(14,26,48,0.06)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-                <Icon name="book-open" />
-              </span>
-              <div>
-                <h2 className="font-display text-[0.98rem] font-bold text-ink">
-                  Quick Capture: Reading Note or New Idea
-                </h2>
-                <p className="text-[0.76rem] text-mute">
-                  Save insights from books, articles, or sudden ideas into your notebook in seconds.
-                </p>
-              </div>
-            </div>
+            <h2 className="font-display text-[0.98rem] font-bold text-ink">
+              Quick Capture: Reading Note or New Idea
+            </h2>
             <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1">
               {(['Reading & Books', 'Idea / Memo'] as const).map((kind) => (
                 <button
                   key={kind}
                   type="button"
                   onClick={() => setQuickType(kind)}
-                  className={`rounded-lg px-3 py-1 text-[0.78rem] font-bold transition ${
-                    quickType === kind
-                      ? 'bg-brand text-white shadow-xs'
-                      : 'text-mute hover:text-ink'
+                  className={`rounded-lg px-3 py-1 text-[0.76rem] font-bold transition ${
+                    quickType === kind ? 'bg-brand text-white' : 'text-mute hover:text-ink'
                   }`}
                 >
                   {kind}
@@ -487,47 +500,28 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </div>
 
           <div className="grid gap-3 md:grid-cols-3">
-            <div>
-              <label className="block text-[0.76rem] font-bold text-ink mb-1">
-                {quickType === 'Reading & Books' ? 'Topic / Chapter *' : 'Idea Title *'}
-              </label>
-              <input
-                type="text"
-                required
-                value={quickTitle}
-                onChange={(e) => setQuickTitle(e.target.value)}
-                placeholder={
-                  quickType === 'Reading & Books'
-                    ? 'e.g. Zero to One — Monopoly Strategy'
-                    : 'e.g. Automated Referral Tier for Partners'
-                }
-                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
-              />
-            </div>
-            <div>
-              <label className="block text-[0.76rem] font-bold text-ink mb-1">
-                Source (Book / Article / Inspiration)
-              </label>
-              <input
-                type="text"
-                value={quickSource}
-                onChange={(e) => setQuickSource(e.target.value)}
-                placeholder="e.g. Book by Peter Thiel, Blog, Customer Call"
-                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
-              />
-            </div>
-            <div>
-              <label className="block text-[0.76rem] font-bold text-ink mb-1">
-                Key Takeaway / Core Insight
-              </label>
-              <input
-                type="text"
-                value={quickTakeaway}
-                onChange={(e) => setQuickTakeaway(e.target.value)}
-                placeholder="What is the #1 lesson or action?"
-                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
-              />
-            </div>
+            <input
+              type="text"
+              required
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              placeholder={quickType === 'Reading & Books' ? 'Topic / Chapter *' : 'Idea Title *'}
+              className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
+            />
+            <input
+              type="text"
+              value={quickSource}
+              onChange={(e) => setQuickSource(e.target.value)}
+              placeholder="Source (Book / Article / Inspiration)"
+              className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
+            />
+            <input
+              type="text"
+              value={quickTakeaway}
+              onChange={(e) => setQuickTakeaway(e.target.value)}
+              placeholder="Key Takeaway / Core Insight"
+              className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
+            />
           </div>
 
           <div className="mt-3 flex justify-end gap-2">
@@ -538,111 +532,40 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className={buttonClass('primary', { small: true })}
-            >
-              <Icon name="plus" />
+            <button type="submit" disabled={busy} className={buttonClass('primary', { small: true })}>
               Save to Notebook
             </button>
           </div>
         </form>
       ) : null}
 
-      {/* Microsoft OneNote 3-Pane Workspace */}
-      <div className="grid min-h-[620px] overflow-hidden rounded-[18px] border border-line bg-white shadow-[0_12px_34px_rgba(14,26,48,0.06)] lg:grid-cols-[220px_270px_1fr]">
-        {/* PANE 1: Sections Sidebar */}
-        <aside className="border-b border-line bg-[#f8faff] p-3 lg:border-b-0 lg:border-r">
-          <div className="mb-2 px-2 text-[0.7rem] font-extrabold uppercase tracking-wider text-mute">
-            Sections
-          </div>
-          <div className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveSection('All')}
-              className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[0.83rem] font-bold transition ${
-                activeSection === 'All'
-                  ? 'bg-white text-brand shadow-xs ring-1 ring-blue-200'
-                  : 'text-ink hover:bg-white/70'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-                All Pages
-              </span>
-              <span className="rounded-full bg-page px-2 py-0.5 text-[0.72rem] text-mute">
-                {notes.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('Pinned')}
-              className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[0.83rem] font-bold transition ${
-                activeSection === 'Pinned'
-                  ? 'bg-white text-brand shadow-xs ring-1 ring-blue-200'
-                  : 'text-ink hover:bg-white/70'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                Pinned
-              </span>
-              <span className="rounded-full bg-page px-2 py-0.5 text-[0.72rem] text-mute">
-                {pinnedCount}
-              </span>
-            </button>
-
-            <div className="my-1.5 hidden border-t border-line lg:block" />
-
-            {SECTIONS.map((sec) => {
-              const count = notes.filter((n) => n.planType === sec.id).length;
-              const active = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[0.83rem] font-bold transition ${
-                    active
-                      ? 'bg-white text-ink shadow-xs ring-1 ring-line'
-                      : 'text-mute hover:bg-white/70 hover:text-ink'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <span className={`h-3 w-1.5 rounded-full ${sec.dot}`} />
-                    <span className="truncate">{sec.label}</span>
-                  </span>
-                  <span className="rounded-full bg-page px-2 py-0.5 text-[0.72rem] text-mute">
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-
-        {/* PANE 2: Pages List */}
-        <aside className="flex flex-col border-b border-line bg-[#fcfdff] lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
-            <span className="text-[0.72rem] font-extrabold uppercase tracking-wider text-mute">
-              Pages ({visibleNotes.length})
+      {/* Clean 2-Column Workspace: Simple Notes List + Spacious Editor */}
+      <div className="grid min-h-[580px] gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
+        {/* Left Column: Pages List */}
+        <aside className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-white shadow-[0_6px_20px_rgba(14,26,48,0.04)]">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <span className="text-[0.76rem] font-extrabold uppercase tracking-wider text-mute">
+              Notes ({visibleNotes.length})
             </span>
             <button
               type="button"
-              onClick={() => startNewPage()}
-              className="inline-flex items-center gap-1 rounded-lg bg-tint px-2 py-1 text-[0.74rem] font-bold text-brand hover:bg-brand hover:text-white transition"
+              onClick={() =>
+                void run(
+                  () => portalApi.addExampleNotes(),
+                  'Added 3 example notes',
+                )
+              }
+              disabled={busy}
+              className="text-[0.74rem] font-bold text-brand hover:underline"
             >
-              <Icon name="plus" />
-              Add Page
+              + 3 Examples
             </button>
           </div>
 
-          <div className="max-h-[300px] overflow-y-auto p-2 space-y-1.5 lg:max-h-[580px]">
+          <div className="max-h-[300px] overflow-y-auto p-2.5 space-y-1.5 lg:max-h-[620px]">
             {visibleNotes.length === 0 ? (
               <div className="p-6 text-center text-[0.82rem] text-mute">
-                No pages in this section yet. Click <b>+ Add Page</b> to create one.
+                No notes here yet. Click <b>+ New Note</b> to start.
               </div>
             ) : (
               visibleNotes.map((note) => {
@@ -650,6 +573,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                 const theme = COLOR_STYLES[note.color] ?? COLOR_STYLES.blue;
                 const done = note.tasks.filter((t) => t.done).length;
                 const total = note.tasks.length;
+                const isShared =
+                  note.visibility === 'team' ||
+                  note.visibility === 'shared' ||
+                  (note.mentions?.length ?? 0) > 0;
                 return (
                   <button
                     key={note.id}
@@ -657,34 +584,30 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                     onClick={() => selectPage(note)}
                     className={`w-full rounded-xl border p-3 text-left transition ${
                       selected
-                        ? `${theme.border} bg-white shadow-[0_6px_16px_rgba(14,26,48,0.07)] ring-1 ring-brand/20`
-                        : 'border-transparent bg-transparent hover:border-line hover:bg-white'
+                        ? `${theme.border} bg-[#f8faff] shadow-xs ring-1 ring-brand/25`
+                        : 'border-transparent hover:border-line hover:bg-page/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 mb-1">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[0.66rem] font-extrabold ${theme.badge}`}
-                      >
+                      <span className={`rounded-full px-2 py-0.5 text-[0.66rem] font-extrabold ${theme.badge}`}>
                         {note.planType}
                       </span>
                       <span className="text-[0.68rem] font-semibold text-mute">
-                        {note.targetDate}
+                        {isShared ? '👥 Shared' : '🔒 Private'}
                       </span>
                     </div>
                     <div className="font-display text-[0.9rem] font-bold text-ink line-clamp-1">
                       {note.pinned ? '📌 ' : ''}
                       {note.title}
                     </div>
-                    <p className="mt-0.5 text-[0.76rem] text-mute line-clamp-2">
-                      {note.keyTakeaway || note.content || (note.source ? `Source: ${note.source}` : 'Empty page')}
+                    <p className="mt-0.5 text-[0.76rem] text-mute line-clamp-1">
+                      {note.keyTakeaway || note.content || note.targetDate}
                     </p>
                     {total > 0 ? (
                       <div className="mt-2 flex items-center gap-2">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e6eaf3]">
                           <span
-                            className={`block h-full rounded-full ${
-                              done === total ? 'bg-emerald-500' : 'bg-brand'
-                            }`}
+                            className={`block h-full rounded-full ${done === total ? 'bg-emerald-500' : 'bg-brand'}`}
                             style={{ width: `${Math.round((done / total) * 100)}%` }}
                           />
                         </div>
@@ -700,70 +623,129 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </div>
         </aside>
 
-        {/* PANE 3: Live OneNote Page Canvas */}
-        <section className="flex flex-col bg-white">
+        {/* Right Column: Spacious Basecamp + OneNote Editor */}
+        <section className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-white shadow-[0_6px_20px_rgba(14,26,48,0.04)]">
           {!activeNote && !isCreatingNew ? (
             <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
               <div className="grid size-14 place-items-center rounded-2xl bg-tint text-brand">
                 <Icon name="book-open" />
               </div>
               <h3 className="mt-3 font-display text-[1.15rem] font-bold text-ink">
-                Select a page or create a new one
+                Select a note or create a new one
               </h3>
               <p className="mt-1 max-w-[40ch] text-[0.86rem] text-mute">
-                Organize your Daily Plans, Weekly Goals, Reading Notes, and New Ideas in one clean workspace.
+                Write private daily plans, capture reading insights, or <b>@mention</b> teammates to collaborate.
               </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => startNewPage('Daily')}
-                  className={buttonClass('primary')}
-                >
-                  <Icon name="plus" />
-                  New Page
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startNewPage('Reading & Books')}
-                  className={buttonClass('outline')}
-                >
-                  + Reading Note
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => startNewPage('Daily')}
+                className={`${buttonClass('primary')} mt-4`}
+              >
+                <Icon name="plus" />
+                Create First Note
+              </button>
             </div>
           ) : (
             <form onSubmit={(e) => void savePage(e)} className="flex flex-1 flex-col">
-              {/* Top Accent Bar */}
               <div className={`h-1.5 w-full ${activeTheme.accent}`} />
 
-              {/* Page Properties & Action Bar */}
+              {/* Clean Single-Row Top Action Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-[#fafcff] px-5 py-3">
+                <div className="flex flex-wrap items-center gap-2 text-[0.78rem] text-mute">
+                  <span>
+                    {activeNote ? `By ${activeNote.ownerName}` : `New note by ${user.name}`}
+                  </span>
+                  {dirty ? (
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-bold text-amber-700">
+                      Unsaved changes
+                    </span>
+                  ) : null}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinned((prev) => !prev);
+                      setDirty(true);
+                    }}
+                    className={`rounded-xl border px-3 py-1.5 text-[0.78rem] font-bold transition ${
+                      pinned
+                        ? 'border-amber-300 bg-amber-50 text-amber-800'
+                        : 'border-line bg-white text-mute hover:text-ink'
+                    }`}
+                  >
+                    {pinned ? '📌 Pinned' : 'Pin'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy || !title.trim()}
+                    className={buttonClass('primary', { small: true })}
+                  >
+                    <Icon name="check" />
+                    {isCreatingNew ? 'Create Note' : 'Save Note'}
+                  </button>
+                  {activeNote && !isCreatingNew && isOwner ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        void run(
+                          () => portalApi.removePersonalNote(activeNote.id),
+                          'Note deleted',
+                        );
+                        setSelectedId(null);
+                      }}
+                      className={buttonClass('danger', { small: true })}
+                    >
+                      <Icon name="trash-2" />
+                      Delete
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex-1 space-y-5 p-5 sm:p-7">
+                {/* Large Title */}
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="Note title..."
+                  className="w-full border-0 border-b border-line bg-transparent pb-2 font-display text-[1.5rem] font-extrabold text-ink placeholder:text-mute/60 focus:border-brand focus:outline-none"
+                />
+
+                {/* Compact Inline Metadata Row */}
+                <div className="flex flex-wrap items-center gap-2.5">
                   <select
-                    aria-label="Section"
+                    aria-label="Category"
                     value={planType}
                     onChange={(e) => {
                       setPlanType(e.target.value as PlanType);
                       setDirty(true);
                     }}
-                    className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.78rem] font-bold text-ink"
+                    className="rounded-xl border border-line bg-page px-3 py-1.5 text-[0.8rem] font-bold text-ink"
                   >
                     {SECTIONS.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.id}
+                        {s.label}
                       </option>
                     ))}
                   </select>
 
                   <input
-                    aria-label="Target date"
+                    aria-label="Date"
                     type="date"
                     value={targetDate}
                     onChange={(e) => {
                       setTargetDate(e.target.value);
                       setDirty(true);
                     }}
-                    className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.78rem] font-semibold text-ink"
+                    className="rounded-xl border border-line bg-page px-3 py-1.5 text-[0.8rem] font-semibold text-ink"
                   />
 
                   <select
@@ -773,7 +755,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                       setPriority(e.target.value as PriorityType);
                       setDirty(true);
                     }}
-                    className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.78rem] font-bold text-ink"
+                    className="rounded-xl border border-line bg-page px-3 py-1.5 text-[0.8rem] font-bold text-ink"
                   >
                     {PRIORITIES.map((p) => (
                       <option key={p} value={p}>
@@ -782,8 +764,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                     ))}
                   </select>
 
-                  {/* Color Swatches */}
-                  <div className="flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-line bg-page px-2.5 py-1.5">
                     {(Object.keys(COLOR_STYLES) as ColorType[]).map((c) => (
                       <button
                         key={c}
@@ -799,80 +780,68 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                       />
                     ))}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPinned((prev) => !prev);
-                      setDirty(true);
-                    }}
-                    className={`rounded-lg border px-2.5 py-1 text-[0.76rem] font-bold transition ${
-                      pinned
-                        ? 'border-amber-300 bg-amber-50 text-amber-800'
-                        : 'border-line bg-white text-mute hover:text-ink'
-                    }`}
-                  >
-                    {pinned ? '📌 Pinned' : 'Pin Page'}
-                  </button>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {dirty ? (
-                    <span className="text-[0.74rem] font-bold text-amber-700">
-                      Unsaved changes
+                {/* Basecamp-Style Visibility & @Mention Collaboration */}
+                <div className="rounded-2xl border border-line bg-[#f8faff] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[0.76rem] font-extrabold uppercase tracking-wider text-mute">
+                      Sharing &amp; @Mentions (Basecamp Style)
                     </span>
-                  ) : null}
-                  <button
-                    type="submit"
-                    disabled={busy || !title.trim()}
-                    className={buttonClass('primary', { small: true })}
-                  >
-                    <Icon name="check" />
-                    {isCreatingNew ? 'Create Page' : 'Save Page'}
-                  </button>
-                  {activeNote && !isCreatingNew ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        void run(
-                          () => portalApi.removePersonalNote(activeNote.id),
-                          'Page deleted from notebook',
-                        );
-                        setSelectedId(null);
-                      }}
-                      className={buttonClass('danger', { small: true })}
-                    >
-                      <Icon name="trash-2" />
-                      Delete
-                    </button>
-                  ) : null}
-                </div>
-              </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'private', label: '🔒 Private (Only me)' },
+                          { id: 'shared', label: '👥 @Mentioned People' },
+                          { id: 'team', label: '🌐 Whole Team' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setVisibility(opt.id);
+                            setDirty(true);
+                          }}
+                          className={`rounded-lg px-2.5 py-1 text-[0.75rem] font-bold transition ${
+                            visibility === opt.id
+                              ? 'bg-brand text-white shadow-xs'
+                              : 'bg-white border border-line text-mute hover:text-ink'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-              {/* Page Body */}
-              <div className="flex-1 space-y-4 p-5 sm:p-7">
-                {/* Large OneNote Page Title */}
-                <div>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      setDirty(true);
-                    }}
-                    placeholder="Page Title (e.g. Weekly Goals, Book Notes, New Product Idea)..."
-                    className="w-full border-0 border-b border-line bg-transparent pb-2 font-display text-[1.55rem] font-extrabold text-ink placeholder:text-mute/60 focus:border-brand focus:outline-none"
-                  />
+                  {/* Team Member @Mention Chips */}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[0.74rem] font-bold text-mute mr-1">@Mention:</span>
+                    {team.map((member) => {
+                      const email = member.email.toLowerCase();
+                      const tagged = mentions.includes(email);
+                      return (
+                        <button
+                          key={member.email}
+                          type="button"
+                          onClick={() => toggleMention(email)}
+                          className={`rounded-full px-2.5 py-1 text-[0.74rem] font-bold transition ${
+                            tagged
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'border border-line bg-white text-ink hover:border-brand hover:text-brand'
+                          }`}
+                        >
+                          @{member.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Source & Key Takeaway Strip (great for Reading & Ideas) */}
-                <div className="grid gap-3 rounded-2xl border border-line bg-[#f8faff] p-3.5 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-[0.72rem] font-extrabold uppercase tracking-wider text-mute mb-1">
-                      Source (Book / Article / Link)
-                    </label>
+                {/* Source & Key Takeaway (shown for Reading / Ideas) */}
+                {showSourceFields ? (
+                  <div className="grid gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/40 p-3.5 sm:grid-cols-2">
                     <input
                       type="text"
                       value={source}
@@ -880,14 +849,9 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                         setSource(e.target.value);
                         setDirty(true);
                       }}
-                      placeholder="e.g. Clean Architecture, Blog, Client Meeting"
-                      className="w-full rounded-xl border border-line bg-white px-3 py-1.5 text-[0.84rem]"
+                      placeholder="Source (Book, Article, Link)..."
+                      className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[0.72rem] font-extrabold uppercase tracking-wider text-mute mb-1">
-                      Key Idea / Core Takeaway
-                    </label>
                     <input
                       type="text"
                       value={keyTakeaway}
@@ -895,78 +859,29 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                         setKeyTakeaway(e.target.value);
                         setDirty(true);
                       }}
-                      placeholder="Main lesson, quote, or action insight"
-                      className="w-full rounded-xl border border-line bg-white px-3 py-1.5 text-[0.84rem]"
+                      placeholder="Key Idea / Core Takeaway..."
+                      className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
                     />
                   </div>
-                </div>
+                ) : null}
 
-                {/* OneNote Formatting / Insert Ribbon */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[#fafcff] px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[0.72rem] font-extrabold uppercase tracking-wider text-mute">
-                      Insert:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => insertSnippet('## Section Heading')}
-                      className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.75rem] font-bold text-ink hover:border-brand hover:text-brand"
-                    >
-                      H Heading
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertSnippet('• Bullet point')}
-                      className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.75rem] font-bold text-ink hover:border-brand hover:text-brand"
-                    >
-                      • Bullet
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertSnippet('> Key quote or insight')}
-                      className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.75rem] font-bold text-ink hover:border-brand hover:text-brand"
-                    >
-                      ❝ Quote
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertSnippet(`— Note logged (${today})`)}
-                      className="rounded-lg border border-line bg-white px-2.5 py-1 text-[0.75rem] font-bold text-ink hover:border-brand hover:text-brand"
-                    >
-                      🕒 Date Stamp
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={convertLinesToTasks}
-                    className="rounded-lg border border-brand/30 bg-tint px-2.5 py-1 text-[0.75rem] font-bold text-brand hover:bg-brand hover:text-white transition"
-                  >
-                    ✓ Lines → Checklist
-                  </button>
-                </div>
+                {/* Clean Writing Area */}
+                <textarea
+                  rows={6}
+                  value={content}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="Write your notes, plan, or ideas here... (Tip: tag teammates above with @Mention to collaborate)"
+                  className="min-h-[160px] w-full resize-y rounded-2xl border border-line bg-white p-4 text-[0.92rem] leading-7 text-ink placeholder:text-mute/70 focus:border-brand focus:outline-none"
+                />
 
-                {/* Main Ruled / Clean Writing Canvas */}
-                <div>
-                  <textarea
-                    rows={8}
-                    value={content}
-                    onChange={(e) => {
-                      setContent(e.target.value);
-                      setDirty(true);
-                    }}
-                    placeholder="Start typing your notes, meeting minutes, book highlights, or daily thoughts..."
-                    className="min-h-[210px] w-full resize-y rounded-2xl border border-line bg-white p-4 text-[0.92rem] leading-7 text-ink placeholder:text-mute/70 focus:border-brand focus:outline-none"
-                  />
-                  <div className="mt-1 flex justify-end text-[0.72rem] font-semibold text-mute">
-                    {wordCount} words
-                  </div>
-                </div>
-
-                {/* Interactive Action Checklist inside Page */}
+                {/* Simple Action Checklist */}
                 <div className="rounded-2xl border border-line bg-[#f8faff] p-4">
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mb-2.5 flex items-center justify-between">
                     <span className="text-[0.82rem] font-extrabold text-ink">
-                      Action Checklist ({pageDoneCount}/{tasks.length})
+                      Checklist ({pageDoneCount}/{tasks.length})
                     </span>
                     {tasks.length > 0 ? (
                       <span
@@ -976,21 +891,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                             : 'bg-blue-50 text-brand'
                         }`}
                       >
-                        {pageProgress === 100 ? '✓ Achieved 100%' : `${pageProgress}%`}
+                        {pageProgress === 100 ? '✓ 100% Done' : `${pageProgress}%`}
                       </span>
                     ) : null}
                   </div>
-
-                  {tasks.length > 0 ? (
-                    <div className="mb-3 h-2 overflow-hidden rounded-full bg-[#e6eaf3]">
-                      <span
-                        className={`block h-full rounded-full transition-all duration-300 ${
-                          pageProgress === 100 ? 'bg-emerald-500' : 'bg-brand'
-                        }`}
-                        style={{ width: `${pageProgress}%` }}
-                      />
-                    </div>
-                  ) : null}
 
                   <div className="grid gap-1.5">
                     {tasks.map((task, idx) => (
@@ -1014,8 +918,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                           type="button"
                           disabled={busy}
                           onClick={() => removeTaskFromPage(idx)}
-                          className="text-[0.9rem] font-bold text-mute hover:text-bad px-1"
-                          aria-label="Remove task"
+                          className="px-1 text-[0.9rem] font-bold text-mute hover:text-bad"
                         >
                           ×
                         </button>
@@ -1023,7 +926,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                     ))}
                   </div>
 
-                  <div className="mt-3 flex gap-2">
+                  <div className="mt-2.5 flex gap-2">
                     <input
                       type="text"
                       value={newTask}
@@ -1034,7 +937,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                           addTaskToPage();
                         }
                       }}
-                      placeholder="+ Add an action item or to-do step..."
+                      placeholder="+ Add a checklist step..."
                       className="flex-1 rounded-xl border border-line bg-white px-3 py-2 text-[0.84rem]"
                     />
                     <button
@@ -1043,7 +946,55 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                       onClick={addTaskToPage}
                       className={buttonClass('outline', { small: true })}
                     >
-                      + Add Task
+                      Add
+                    </button>
+                  </div>
+                </div>
+
+                {/* Basecamp-Style Discussion / Comments Thread */}
+                <div className="rounded-2xl border border-line bg-white p-4">
+                  <div className="mb-3 text-[0.82rem] font-extrabold text-ink">
+                    Discussion &amp; Updates ({comments.length})
+                  </div>
+
+                  {comments.length > 0 ? (
+                    <div className="mb-3 space-y-2">
+                      {comments.map((c) => (
+                        <div
+                          key={c.id}
+                          className="rounded-xl border border-line bg-[#f8faff] px-3.5 py-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[0.74rem]">
+                            <b className="text-ink">{c.authorName}</b>
+                            <span className="text-mute">{c.createdAt}</span>
+                          </div>
+                          <p className="mt-1 text-[0.84rem] text-ink">{c.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addComment();
+                        }
+                      }}
+                      placeholder="Post a comment or @mention update..."
+                      className="flex-1 rounded-xl border border-line bg-page px-3 py-2 text-[0.84rem] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || !newComment.trim()}
+                      onClick={addComment}
+                      className={buttonClass('outline', { small: true })}
+                    >
+                      Post
                     </button>
                   </div>
                 </div>

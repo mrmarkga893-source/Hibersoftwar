@@ -472,6 +472,15 @@ export const portalApi = {
     planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo' | 'Reading & Books';
     source?: string;
     keyTakeaway?: string;
+    visibility?: 'private' | 'shared' | 'team';
+    mentions?: string[];
+    comments?: {
+      id: string;
+      authorName: string;
+      authorEmail: string;
+      text: string;
+      createdAt: string;
+    }[];
     targetDate?: string;
     priority?: 'Normal' | 'High' | 'Urgent';
     color?: 'blue' | 'amber' | 'emerald' | 'purple';
@@ -488,6 +497,15 @@ export const portalApi = {
       planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo' | 'Reading & Books';
       source?: string;
       keyTakeaway?: string;
+      visibility?: 'private' | 'shared' | 'team';
+      mentions?: string[];
+      comments?: {
+        id: string;
+        authorName: string;
+        authorEmail: string;
+        text: string;
+        createdAt: string;
+      }[];
       targetDate?: string;
       priority?: 'Normal' | 'High' | 'Urgent';
       color?: 'blue' | 'amber' | 'emerald' | 'purple';
