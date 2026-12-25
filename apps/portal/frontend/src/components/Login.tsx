@@ -35,28 +35,28 @@ export function Login({
 
   return (
     <div className="min-h-screen grid grid-cols-1 min-[861px]:grid-cols-[1.15fr_0.85fr] bg-[#f4f7fc]">
-      {/* Left Executive Brand Showcase */}
-      <aside className="hidden min-[861px]:flex relative overflow-hidden flex-col justify-between px-12 py-11 bg-gradient-to-br from-[#0c1428] via-[#132347] to-[#0b253a] text-white">
-        {/* Ambient Radial Glows */}
+      {/* Left White Brand Showcase */}
+      <aside className="hidden min-[861px]:flex relative overflow-hidden flex-col justify-between px-12 py-11 bg-white border-r border-[#e4eaf4] text-[#0e1a30]">
+        {/* Subtle Soft Ambient Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#2f5bff]/25 blur-3xl"
+          className="pointer-events-none absolute -top-28 -left-24 h-80 w-80 rounded-full bg-[#2f5bff]/[0.06] blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-10 -right-24 h-80 w-80 rounded-full bg-[#078930]/20 blur-3xl"
+          className="pointer-events-none absolute bottom-10 -right-24 h-72 w-72 rounded-full bg-[#078930]/[0.06] blur-3xl"
         />
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[12px] bg-gradient-to-br from-[#2f5bff] to-[#078930] text-white flex items-center justify-center font-extrabold text-[19px] shadow-[0_10px_25px_rgba(47,91,255,0.45)] ring-1 ring-white/20">
+          <div className="w-11 h-11 rounded-[12px] bg-gradient-to-br from-[#2f5bff] to-[#1e40af] text-white flex items-center justify-center font-extrabold text-[19px] shadow-[0_10px_24px_rgba(47,91,255,0.28)]">
             H
           </div>
           <div>
-            <div className="text-[17px] font-bold tracking-[-0.015em] text-white">
+            <div className="text-[17px] font-bold tracking-[-0.015em] text-[#0e1a30]">
               Hibret Software Solutions
             </div>
-            <div className="text-[12.5px] text-slate-300">
+            <div className="text-[12.5px] text-[#5c6b84]">
               Executive &amp; Operations Portal
             </div>
           </div>
@@ -64,19 +64,19 @@ export function Login({
 
         {/* Hero Copy + Capability Cards */}
         <div className="relative z-10 max-w-[540px] my-auto py-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11.5px] font-semibold tracking-wide text-blue-200 mb-5 backdrop-blur-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#eef3ff] border border-[#d6e2ff] px-3 py-1 text-[11.5px] font-semibold tracking-wide text-[#1f44d4] mb-5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#078930]" />
             Unified Operations Workspace
           </div>
 
-          <h1 className="text-[40px] leading-[1.1] tracking-[-0.03em] font-extrabold text-white">
+          <h1 className="text-[40px] leading-[1.1] tracking-[-0.03em] font-extrabold text-[#0e1a30]">
             Everything your team runs,{' '}
-            <span className="bg-gradient-to-r from-[#7ca2ff] via-[#a5c0ff] to-[#6ee7b7] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#2f5bff] to-[#078930] bg-clip-text text-transparent">
               in one place.
             </span>
           </h1>
 
-          <p className="text-[15px] leading-relaxed text-slate-300 mt-4 mb-7 max-w-[480px]">
+          <p className="text-[15px] leading-relaxed text-[#55637a] mt-4 mb-7 max-w-[480px]">
             Manage the live website, co-founder &amp; team hierarchy, students, partner commissions, project delivery, and invoices with role-based security.
           </p>
 
@@ -84,17 +84,17 @@ export function Login({
             {HERO_POINTS.map((item) => (
               <div
                 key={item.title}
-                className="group rounded-[14px] border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur-md transition-colors hover:bg-white/[0.1]"
+                className="group rounded-[14px] border border-[#e3eaf6] bg-[#f8faff] p-3.5 transition-all hover:border-[#cddaf3] hover:bg-white hover:shadow-[0_8px_20px_rgba(14,26,48,0.05)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#2f5bff]/25 text-[#8fb0ff] ring-1 ring-white/10">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#eef3ff] text-[#2f5bff] border border-[#dce6ff]">
                     <Icon name={item.icon} />
                   </span>
-                  <div className="text-[13px] font-semibold text-white leading-tight">
+                  <div className="text-[13px] font-semibold text-[#0e1a30] leading-tight">
                     {item.title}
                   </div>
                 </div>
-                <p className="mt-1.5 text-[11.5px] leading-snug text-slate-300/90">
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#5c6b84]">
                   {item.detail}
                 </p>
               </div>
@@ -104,12 +104,12 @@ export function Login({
 
         {/* Bottom Ethiopian Tricolor Accent + Tagline */}
         <div className="relative z-10 flex items-center justify-between gap-6">
-          <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-white/10 max-w-[320px]">
+          <div className="flex flex-1 h-1.5 rounded-full overflow-hidden bg-[#edf2fa] max-w-[320px]">
             <span className="flex-1 bg-[#078930]" />
             <span className="flex-1 bg-[#FCDD09]" />
             <span className="flex-1 bg-[#DA121A]" />
           </div>
-          <span className="text-[11.5px] font-medium text-slate-400">
+          <span className="text-[11.5px] font-medium text-[#6c7b93]">
             Addis Ababa &bull; Hibret Core
           </span>
         </div>
@@ -119,7 +119,7 @@ export function Login({
       <main className="flex flex-col items-center justify-center px-6 py-10 bg-gradient-to-b from-[#f8faff] to-[#eef3fb]">
         {/* Mobile Brand Header */}
         <div className="flex min-[861px]:hidden items-center gap-3 mb-7">
-          <div className="w-10 h-10 rounded-[11px] bg-gradient-to-br from-[#2f5bff] to-[#078930] text-white flex items-center justify-center font-extrabold text-[17px] shadow-[0_8px_20px_rgba(47,91,255,0.3)]">
+          <div className="w-10 h-10 rounded-[11px] bg-gradient-to-br from-[#2f5bff] to-[#1e40af] text-white flex items-center justify-center font-extrabold text-[17px] shadow-[0_8px_20px_rgba(47,91,255,0.28)]">
             H
           </div>
           <div>
@@ -130,7 +130,7 @@ export function Login({
 
         <section
           aria-label="Portal sign in"
-          className="w-full max-w-[420px] rounded-[24px] border border-[#dce3f1] bg-white p-8 shadow-[0_24px_60px_rgba(14,26,48,0.10)]"
+          className="w-full max-w-[420px] rounded-[24px] border border-[#dce3f1] bg-white p-8 shadow-[0_24px_60px_rgba(14,26,48,0.08)]"
         >
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#eef3ff] border border-[#d6e2ff] px-3 py-1 text-[11.5px] font-semibold text-[#1f44d4] mb-4">
             <Icon name="shield-check" />
