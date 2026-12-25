@@ -17,7 +17,7 @@ import { Icon } from '../Icon';
 import { PortalModal } from '../PortalModal';
 
 export function PaymentsView({ state, today, busy, run }: ViewProps) {
-  const { customers, invoices } = state.data;
+  const { customers, invoices, projects } = state.data;
   const firstCustomer = customers[0]?.name ?? '';
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -26,6 +26,71 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [due, setDue] = useState(addDaysIso(30));
+
+  const getCustomerBalance = (customerName: string) => {
+    const key = customerName.trim().toLowerCase();
+    if (!key) {
+      return {
+        projectBudget: 0,
+        paidTotal: 0,
+        unpaidTotal: 0,
+        remainingAfterPaid: 0,
+        unbilledRemaining: 0,
+      };
+    }
+    const projectBudget = projects
+      .filter((p) => p.customer.trim().toLowerCase() === key)
+      .reduce((sum, p) => sum + (p.budget || 0), 0);
+    const custInvoices = invoices.filter(
+      (i) => i.customer.trim().toLowerCase() === key,
+    );
+    const paidTotal = custInvoices
+      .filter((i) => i.paid)
+      .reduce((sum, i) => sum + (i.amount || 0), 0);
+    const unpaidTotal = custInvoices
+      .filter((i) => !i.paid)
+      .reduce((sum, i) => sum + (i.amount || 0), 0);
+    const remainingAfterPaid = Math.max(0, projectBudget - paidTotal);
+    const unbilledRemaining = Math.max(
+      0,
+      projectBudget - paidTotal - unpaidTotal,
+    );
+    return {
+      projectBudget,
+      paidTotal,
+      unpaidTotal,
+      remainingAfterPaid,
+      unbilledRemaining,
+    };
+  };
+
+  const activeCustomerName =
+    customer === '__manual__' ? manualCustomer : customer || firstCustomer;
+  const activeBalance = getCustomerBalance(activeCustomerName);
+  const enteredAmount = Math.max(0, Number(amount) || 0);
+  const remainingAfterNewInvoice = Math.max(
+    0,
+    activeBalance.unbilledRemaining - enteredAmount,
+  );
+
+  const handleCustomerChange = (nextCustomer: string) => {
+    setCustomer(nextCustomer);
+    if (nextCustomer === '__manual__') {
+      setAmount('');
+      return;
+    }
+    const bal = getCustomerBalance(nextCustomer);
+    if (bal.unbilledRemaining > 0) {
+      setAmount(String(bal.unbilledRemaining));
+      if (!description.trim()) {
+        setDescription(
+          bal.paidTotal > 0
+            ? 'Remaining balance payment'
+            : 'Project milestone payment',
+        );
+      }
+    }
+  };
 
   const [viewingId, setViewingId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -437,7 +502,7 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
             <select
               id="vc"
               value={customer}
-              onChange={(event) => setCustomer(event.target.value)}
+              onChange={(event) => handleCustomerChange(event.target.value)}
             >
               {customers.map((item) => (
                 <option key={item.id} value={item.name}>
@@ -459,6 +524,58 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
               />
             ) : null}
           </div>
+
+          {/* Automatic Customer Balance & Remaining Summary */}
+          {activeCustomerName.trim() ? (
+            <div className="rounded-xl border border-brand/25 bg-[#f4f7ff] p-3.5 text-[0.82rem] sm:col-span-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <b className="text-ink">
+                  {activeCustomerName} — Payment &amp; Remaining Summary
+                </b>
+                {activeBalance.unbilledRemaining > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAmount(String(activeBalance.unbilledRemaining))
+                    }
+                    className="rounded-lg bg-brand px-2.5 py-1 text-[0.74rem] font-bold text-white transition hover:opacity-90"
+                  >
+                    Use Remaining ({etb(activeBalance.unbilledRemaining)})
+                  </button>
+                ) : null}
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-lg bg-white px-2.5 py-1.5">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Project Budget
+                  </span>
+                  <b className="text-ink">{etb(activeBalance.projectBudget)}</b>
+                </div>
+                <div className="rounded-lg bg-white px-2.5 py-1.5">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Already Paid
+                  </span>
+                  <b className="text-ok">{etb(activeBalance.paidTotal)}</b>
+                </div>
+                <div className="rounded-lg bg-white px-2.5 py-1.5">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Pending Invoices
+                  </span>
+                  <b className="text-amber-700">
+                    {etb(activeBalance.unpaidTotal)}
+                  </b>
+                </div>
+                <div className="rounded-lg bg-white px-2.5 py-1.5">
+                  <span className="block text-[0.7rem] font-bold uppercase text-mute">
+                    Remaining Balance
+                  </span>
+                  <b className="text-brand">
+                    {etb(activeBalance.unbilledRemaining)}
+                  </b>
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div>
             <label htmlFor="vp" className="block">
               For *
@@ -484,6 +601,12 @@ export function PaymentsView({ state, today, busy, run }: ViewProps) {
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
             />
+            {activeBalance.projectBudget > 0 ? (
+              <p className="mt-1 text-[0.75rem] font-semibold text-mute">
+                Remaining after this invoice:{' '}
+                <b className="text-brand">{etb(remainingAfterNewInvoice)}</b>
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="vd" className="block">
