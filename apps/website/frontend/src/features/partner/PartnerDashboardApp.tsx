@@ -100,9 +100,9 @@ export function PartnerDashboardApp({
   const [partnerType, setPartnerType] = useState(PARTNER_TYPES[0]);
   const [signUpPassword, setSignUpPassword] = useState('');
 
-  // Sign In (pre-filled with default example partner credentials)
-  const [signInEmail, setSignInEmail] = useState('promoter1@hibret.demo');
-  const [signInPassword, setSignInPassword] = useState('demo123');
+  // Sign In
+  const [signInEmail, setSignInEmail] = useState('');
+  const [signInPassword, setSignInPassword] = useState('');
 
   // Proposal form
   const [title, setTitle] = useState('');
@@ -506,46 +506,6 @@ export function PartnerDashboardApp({
                 >
                   {submitting ? 'Signing in…' : 'Sign In to Partner Portal'}
                 </button>
-
-                <div className="rounded-xl border border-line bg-[#f8faff] p-3">
-                  <p className="mb-2 text-[0.76rem] font-extrabold uppercase tracking-wider text-mute">
-                    Default Demo Partner Accounts (Password: demo123)
-                  </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {[
-                      {
-                        name: 'Abay Tech Solutions',
-                        email: 'promoter1@hibret.demo',
-                        tag: '10%–12% Commission',
-                      },
-                      {
-                        name: 'Ethio Digital Promoters',
-                        email: 'promoter2@hibret.demo',
-                        tag: '15% Commission',
-                      },
-                    ].map((demo) => (
-                      <button
-                        key={demo.email}
-                        type="button"
-                        onClick={() => {
-                          setSignInEmail(demo.email);
-                          setSignInPassword('demo123');
-                        }}
-                        className="rounded-lg border border-line bg-white px-3 py-2 text-left transition hover:border-brand"
-                      >
-                        <b className="block text-[0.8rem] text-ink">
-                          {demo.name}
-                        </b>
-                        <span className="block text-[0.72rem] text-brand">
-                          {demo.email}
-                        </span>
-                        <span className="block text-[0.7rem] text-mute">
-                          {demo.tag}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </form>
             ) : (
               <form

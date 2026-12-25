@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
-import { DEMO_PASSWORD, DEMO_USERS, initials } from '@/lib/portal';
 import { buttonClass, cardClass } from '@/lib/ui';
 
 const HERO_POINTS = [
@@ -19,8 +18,8 @@ export function Login({
 }: {
   onLogin: (email: string, password: string) => Promise<void>;
 }) {
-  const [email, setEmail] = useState('tibebu@hibretcore.demo');
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -92,7 +91,8 @@ export function Login({
           </div>
           <h2 className="text-[1.5rem] font-bold">Sign in</h2>
           <p className="text-mute">
-            Hibret Software Solutions Portal. Demo with mock data.
+            Hibret Software Solutions Portal. Authorized staff &amp; co-founder
+            sign in.
           </p>
 
           <label htmlFor="em">Work email or username</label>
@@ -130,46 +130,6 @@ export function Login({
           >
             {sending ? 'Signing in...' : 'Sign in'}
           </button>
-
-          <label className="mt-[1.2rem]">
-            Try a role (password {DEMO_PASSWORD})
-          </label>
-          <div className="mt-2 grid grid-cols-1 gap-2 min-[701px]:grid-cols-2">
-            {DEMO_USERS.map((demo) => {
-              const active = email === demo.email;
-              return (
-                <button
-                  key={demo.email}
-                  type="button"
-                  className={`flex items-center gap-[0.6rem] rounded-xl border px-[0.7rem] py-[0.5rem] text-left text-[0.86rem] transition ${
-                    active
-                      ? 'border-brand bg-tint text-brand'
-                      : 'border-line bg-white hover:border-brand hover:bg-page'
-                  }`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setEmail(demo.email);
-                    setPassword(DEMO_PASSWORD);
-                    setError('');
-                  }}
-                >
-                  <span
-                    className={`grid size-8 flex-none place-items-center rounded-full text-[0.72rem] font-extrabold ${
-                      active
-                        ? 'bg-brand text-white'
-                        : 'bg-tint text-brand'
-                    }`}
-                  >
-                    {initials(demo.name)}
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block">{demo.role}</b>
-                    <small>{demo.name}</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </form>
       </section>
     </div>

@@ -113,6 +113,21 @@ export class PortalService implements OnModuleInit {
             patched = true;
           }
         }
+        const defaultPasswords: Record<string, string> = {
+          'tibebu@hibretcore.demo':
+            process.env.TIBEBU_PASSWORD?.trim() || 'Hibret@Tibebu2026!',
+          'mequannt@hibretcore.demo':
+            process.env.MEQUANNT_PASSWORD?.trim() || 'Hibret@Mequannt2026!',
+          'mworku@hibretcore.demo':
+            process.env.MWORKU_PASSWORD?.trim() || 'Hibret@Worku2026!',
+        };
+        for (const member of this.data.team) {
+          const pw = defaultPasswords[member.email.toLowerCase()];
+          if (pw && (!member.password || member.password === 'demo123')) {
+            member.password = pw;
+            patched = true;
+          }
+        }
         if (patched) {
           await this.writeState(this.data);
         }

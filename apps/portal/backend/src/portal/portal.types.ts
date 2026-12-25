@@ -265,4 +265,5 @@ export const ROLES: Record<Role, ViewKey[]> = {
 
 export const ROLE_NAMES = Object.keys(ROLES) as Role[];
 
-export const DEMO_PASSWORD = 'demo123';
+export const DEMO_PASSWORD =
+  process.env.PORTAL_DEFAULT_PASSWORD?.trim() || 'Hibret@Staff2026!';

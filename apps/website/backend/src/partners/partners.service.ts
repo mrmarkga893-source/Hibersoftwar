@@ -144,6 +144,18 @@ export class PartnersService implements OnModuleInit {
         if (Array.isArray(saved.partners) && saved.partners.length > 0) {
           this.partners.clear();
           for (const p of saved.partners) {
+            if (
+              p.email.toLowerCase() === 'promoter1@hibret.demo' &&
+              this.verifyPassword('demo123', p.passwordHash)
+            ) {
+              p.passwordHash = this.hashPassword('Hibret@Partner1!');
+            }
+            if (
+              p.email.toLowerCase() === 'promoter2@hibret.demo' &&
+              this.verifyPassword('demo123', p.passwordHash)
+            ) {
+              p.passwordHash = this.hashPassword('Hibret@Partner2!');
+            }
             this.partners.set(p.email.toLowerCase(), p);
           }
         }
@@ -209,7 +221,7 @@ export class PartnersService implements OnModuleInit {
       partnerType: 'Technology & Cloud',
       approved: true,
       commissionPercent: 10,
-      passwordHash: this.hashPassword('demo123'),
+      passwordHash: this.hashPassword('Hibret@Partner1!'),
       createdAt: now,
     };
     const p2: StoredPartner = {
@@ -221,7 +233,7 @@ export class PartnersService implements OnModuleInit {
       partnerType: 'E-commerce & Marketing',
       approved: true,
       commissionPercent: 15,
-      passwordHash: this.hashPassword('demo123'),
+      passwordHash: this.hashPassword('Hibret@Partner2!'),
       createdAt: now,
     };
 
