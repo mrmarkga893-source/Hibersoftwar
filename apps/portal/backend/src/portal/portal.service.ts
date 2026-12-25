@@ -1214,6 +1214,8 @@ export class PortalService implements OnModuleInit {
       title: dto.title.trim(),
       content: dto.content?.trim() ?? '',
       planType: dto.planType ?? 'Daily',
+      source: dto.source?.trim() || '',
+      keyTakeaway: dto.keyTakeaway?.trim() || '',
       targetDate: dto.targetDate ?? this.today(),
       priority: dto.priority ?? 'Normal',
       color: dto.color ?? 'blue',
@@ -1244,6 +1246,8 @@ export class PortalService implements OnModuleInit {
     entry.title = dto.title.trim();
     if (dto.content !== undefined) entry.content = dto.content.trim();
     if (dto.planType !== undefined) entry.planType = dto.planType;
+    if (dto.source !== undefined) entry.source = dto.source.trim();
+    if (dto.keyTakeaway !== undefined) entry.keyTakeaway = dto.keyTakeaway.trim();
     if (dto.targetDate !== undefined) entry.targetDate = dto.targetDate;
     if (dto.priority !== undefined) entry.priority = dto.priority;
     if (dto.color !== undefined) entry.color = dto.color;

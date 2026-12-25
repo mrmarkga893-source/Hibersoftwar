@@ -19,6 +19,7 @@ const PLAN_TYPES: PlanType[] = [
   'Daily',
   'Weekly',
   'Team Activity',
+  'Reading & Books',
   'Idea / Memo',
 ];
 
@@ -71,6 +72,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [planType, setPlanType] = useState<PlanType>('Daily');
+  const [source, setSource] = useState('');
+  const [keyTakeaway, setKeyTakeaway] = useState('');
   const [targetDate, setTargetDate] = useState(today);
   const [priority, setPriority] = useState<PriorityType>('Normal');
   const [color, setColor] = useState<ColorType>('blue');
@@ -78,11 +81,20 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const [tasks, setTasks] = useState<PersonalNoteTask[]>([]);
   const [newTask, setNewTask] = useState('');
 
+  // Quick-capture bar for instant Reading Notes & New Ideas
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickType, setQuickType] = useState<'Reading & Books' | 'Idea / Memo'>('Reading & Books');
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickSource, setQuickSource] = useState('');
+  const [quickTakeaway, setQuickTakeaway] = useState('');
+
   const resetForm = () => {
     setEditing(null);
     setTitle('');
     setContent('');
     setPlanType('Daily');
+    setSource('');
+    setKeyTakeaway('');
     setTargetDate(today);
     setPriority('Normal');
     setColor('blue');
@@ -94,6 +106,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const openNew = (presetType: PlanType = 'Daily') => {
     resetForm();
     setPlanType(presetType);
+    if (presetType === 'Reading & Books') setColor('amber');
+    else if (presetType === 'Idea / Memo') setColor('purple');
     setModalOpen(true);
   };
 
@@ -102,6 +116,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     setTitle(note.title);
     setContent(note.content);
     setPlanType(note.planType);
+    setSource(note.source ?? '');
+    setKeyTakeaway(note.keyTakeaway ?? '');
     setTargetDate(note.targetDate || today);
     setPriority(note.priority);
     setColor(note.color);
@@ -125,7 +141,7 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           return false;
         }
         if (!q) return true;
-        return `${note.title} ${note.content} ${note.planType} ${note.targetDate} ${note.tasks
+        return `${note.title} ${note.content} ${note.source ?? ''} ${note.keyTakeaway ?? ''} ${note.planType} ${note.targetDate} ${note.tasks
           .map((t) => t.label)
           .join(' ')}`
           .toLowerCase()
@@ -161,6 +177,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
         title: title.trim(),
         content,
         planType,
+        source: source.trim(),
+        keyTakeaway: keyTakeaway.trim(),
         targetDate,
         priority,
         color,
@@ -176,6 +194,33 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
     resetForm();
   };
 
+  const submitQuickCapture = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!quickTitle.trim()) return;
+    await run(
+      () =>
+        portalApi.addPersonalNote({
+          title: quickTitle.trim(),
+          content: '',
+          planType: quickType,
+          source: quickSource.trim(),
+          keyTakeaway: quickTakeaway.trim(),
+          targetDate: today,
+          priority: 'Normal',
+          color: quickType === 'Reading & Books' ? 'amber' : 'purple',
+          tasks: [],
+          pinned: false,
+        }),
+      quickType === 'Reading & Books'
+        ? 'Reading note saved to your private notebook'
+        : 'New idea saved to your private notebook',
+    );
+    setQuickTitle('');
+    setQuickSource('');
+    setQuickTakeaway('');
+    setQuickOpen(false);
+  };
+
   const toggleTaskInline = (note: PersonalNote, taskIdx: number) => {
     const nextTasks = note.tasks.map((t, i) =>
       i === taskIdx ? { ...t, done: !t.done } : t,
@@ -188,6 +233,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           title: note.title,
           content: note.content,
           planType: note.planType,
+          source: note.source,
+          keyTakeaway: note.keyTakeaway,
           targetDate: note.targetDate,
           priority: note.priority,
           color: note.color,
@@ -207,6 +254,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           title: note.title,
           content: note.content,
           planType: note.planType,
+          source: note.source,
+          keyTakeaway: note.keyTakeaway,
           targetDate: note.targetDate,
           priority: note.priority,
           color: note.color,
@@ -239,6 +288,15 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setQuickOpen((prev) => !prev)}
+            disabled={busy}
+            className={buttonClass('outline')}
+          >
+            <Icon name="book-open" />
+            {quickOpen ? 'Close Quick Capture' : 'Quick Reading / Idea'}
+          </button>
+          <button
+            type="button"
             onClick={loadStarterExamples}
             disabled={busy}
             className={buttonClass('outline')}
@@ -256,6 +314,108 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </button>
         </div>
       </div>
+
+      {/* Quick Capture Reading Notes & New Ideas */}
+      {quickOpen ? (
+        <form
+          onSubmit={(e) => void submitQuickCapture(e)}
+          className="rounded-[18px] border border-amber-200 bg-gradient-to-br from-amber-50/60 via-white to-purple-50/50 p-4 shadow-[0_10px_28px_rgba(14,26,48,0.06)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                <Icon name="book-open" />
+              </span>
+              <div>
+                <h2 className="font-display text-[1rem] font-bold text-ink">
+                  Quick Capture: Reading Note or New Idea
+                </h2>
+                <p className="text-[0.78rem] text-mute">
+                  Save insights from books, articles, or sudden ideas in seconds.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1">
+              {(['Reading & Books', 'Idea / Memo'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setQuickType(kind)}
+                  className={`rounded-lg px-3 py-1 text-[0.78rem] font-bold transition ${
+                    quickType === kind
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-mute hover:text-ink'
+                  }`}
+                >
+                  {kind}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <div>
+              <label className="block text-[0.76rem] font-bold text-ink mb-1">
+                {quickType === 'Reading & Books' ? 'Topic / Chapter *' : 'Idea Title *'}
+              </label>
+              <input
+                type="text"
+                required
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                placeholder={
+                  quickType === 'Reading & Books'
+                    ? 'e.g. Zero to One — Monopoly Strategy'
+                    : 'e.g. Automated Referral Tier for Partners'
+                }
+                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.85rem]"
+              />
+            </div>
+            <div>
+              <label className="block text-[0.76rem] font-bold text-ink mb-1">
+                Source (Book / Article / Inspiration)
+              </label>
+              <input
+                type="text"
+                value={quickSource}
+                onChange={(e) => setQuickSource(e.target.value)}
+                placeholder="e.g. Book by Peter Thiel, Blog, Customer Call"
+                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.85rem]"
+              />
+            </div>
+            <div>
+              <label className="block text-[0.76rem] font-bold text-ink mb-1">
+                Key Takeaway / Core Insight
+              </label>
+              <input
+                type="text"
+                value={quickTakeaway}
+                onChange={(e) => setQuickTakeaway(e.target.value)}
+                placeholder="What is the #1 lesson or action?"
+                className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[0.85rem]"
+              />
+            </div>
+          </div>
+
+          <div className="mt-3 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setQuickOpen(false)}
+              className={buttonClass('outline', { small: true })}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className={buttonClass('primary', { small: true })}
+            >
+              <Icon name="plus" />
+              Save to Notebook
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       {/* KPI Strip */}
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -437,6 +597,22 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                     {note.title}
                   </h3>
 
+                  {note.source ? (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-[0.76rem] font-semibold text-amber-900">
+                      <Icon name="book-open" />
+                      <span>Source: {note.source}</span>
+                    </div>
+                  ) : null}
+
+                  {note.keyTakeaway ? (
+                    <div className="mt-2.5 rounded-xl border-l-4 border-brand bg-[#f4f7ff] px-3 py-2 text-[0.83rem] font-medium text-ink">
+                      <span className="block text-[0.68rem] font-extrabold uppercase tracking-wider text-brand mb-0.5">
+                        Key Idea / Takeaway
+                      </span>
+                      {note.keyTakeaway}
+                    </div>
+                  ) : null}
+
                   {note.content ? (
                     <p className="mt-2 whitespace-pre-wrap text-[0.86rem] leading-relaxed text-mute">
                       {note.content}
@@ -526,6 +702,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                               title: note.title,
                               content: '',
                               planType: note.planType,
+                              source: note.source,
+                              keyTakeaway: note.keyTakeaway,
                               targetDate: note.targetDate,
                               priority: note.priority,
                               color: note.color,
@@ -565,6 +743,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                               title: note.title,
                               content: note.content,
                               planType: note.planType,
+                              source: note.source,
+                              keyTakeaway: note.keyTakeaway,
                               targetDate: note.targetDate,
                               priority: note.priority,
                               color: note.color,
@@ -591,6 +771,8 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
                               title: note.title,
                               content: note.content,
                               planType: note.planType,
+                              source: note.source,
+                              keyTakeaway: note.keyTakeaway,
                               targetDate: note.targetDate,
                               priority: note.priority,
                               color: note.color,
@@ -732,6 +914,30 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
           </div>
 
           <div>
+            <div className="grid gap-3.5 sm:grid-cols-2 mb-3.5">
+              <div>
+                <label htmlFor="nb-source" className="block text-[0.82rem] font-bold">
+                  Source (Book / Article / Link)
+                </label>
+                <input
+                  id="nb-source"
+                  placeholder="e.g. Clean Architecture, Blog, Podcast"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="nb-takeaway" className="block text-[0.82rem] font-bold">
+                  Key Idea / Takeaway
+                </label>
+                <input
+                  id="nb-takeaway"
+                  placeholder="Main lesson or new idea to apply"
+                  value={keyTakeaway}
+                  onChange={(e) => setKeyTakeaway(e.target.value)}
+                />
+              </div>
+            </div>
             <label htmlFor="nb-body" className="block text-[0.82rem] font-bold">
               Notes &amp; Activity Details
             </label>

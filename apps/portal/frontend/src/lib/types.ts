@@ -211,7 +211,9 @@ export interface PersonalNote {
   ownerName: string;
   title: string;
   content: string;
-  planType: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+  planType: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo' | 'Reading & Books';
+  source?: string;
+  keyTakeaway?: string;
   targetDate: string;
   priority: 'Normal' | 'High' | 'Urgent';
   color: 'blue' | 'amber' | 'emerald' | 'purple';

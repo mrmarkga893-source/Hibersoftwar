@@ -383,8 +383,18 @@ export class SavePersonalNoteDto {
   content?: string;
 
   @IsOptional()
-  @IsIn(['Daily', 'Weekly', 'Team Activity', 'Idea / Memo'])
-  planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo';
+  @IsIn(['Daily', 'Weekly', 'Team Activity', 'Idea / Memo', 'Reading & Books'])
+  planType?: 'Daily' | 'Weekly' | 'Team Activity' | 'Idea / Memo' | 'Reading & Books';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  source?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  keyTakeaway?: string;
 
   @IsOptional()
   @Matches(DATE)
