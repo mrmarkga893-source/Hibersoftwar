@@ -29,7 +29,12 @@ const services = [
     port: 4100,
     cwd: resolve(root, 'apps/portal/backend'),
     args: ['--max-old-space-size=160', 'dist/main.js'],
-    env: { ...process.env, HOST: '127.0.0.1', PORTAL_API_PORT: '4100' },
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORTAL_API_PORT: '4100',
+      WEBSITE_API_URL: 'http://127.0.0.1:4000',
+    },
   },
   {
     name: 'web',

@@ -581,16 +581,42 @@ export class PortalService implements OnModuleInit {
     return this.publish(user);
   }
 
-  getPartnerProposals(authorization: string | undefined) {
-    const user = this.requireUser(authorization);
-    this.assert(user, 'site');
-    return this.websiteSync.fetchPartnerProposals();
+  private async readPartnerStateFromDb(): Promise<{
+    partners?: Record<string, unknown>[];
+    proposals?: unknown[];
+    referrals?: unknown[];
+  } | null> {
+    if (!this.db.connected) return null;
+    try {
+      const rows = await this.db.query<{
+        data: {
+          partners?: Record<string, unknown>[];
+          proposals?: unknown[];
+          referrals?: unknown[];
+        };
+      }>('select data from public.partner_state where id = 1');
+      return rows[0]?.data ?? null;
+    } catch {
+      return null;
+    }
   }
 
-  getPartnerReferrals(authorization: string | undefined) {
+  async getPartnerProposals(authorization: string | undefined) {
     const user = this.requireUser(authorization);
     this.assert(user, 'prt');
-    return this.websiteSync.fetchPartnerReferrals();
+    const list = await this.websiteSync.fetchPartnerProposals();
+    if (list.length > 0) return list;
+    const dbState = await this.readPartnerStateFromDb();
+    return dbState?.proposals ?? list;
+  }
+
+  async getPartnerReferrals(authorization: string | undefined) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'prt');
+    const list = await this.websiteSync.fetchPartnerReferrals();
+    if (list.length > 0) return list;
+    const dbState = await this.readPartnerStateFromDb();
+    return dbState?.referrals ?? list;
   }
 
   async updatePartnerReferral(
@@ -606,10 +632,16 @@ export class PortalService implements OnModuleInit {
     return updated;
   }
 
-  getPartnerAccounts(authorization: string | undefined) {
+  async getPartnerAccounts(authorization: string | undefined) {
     const user = this.requireUser(authorization);
     this.assert(user, 'prt');
-    return this.websiteSync.fetchPartnerAccounts();
+    const list = await this.websiteSync.fetchPartnerAccounts();
+    if (list.length > 0) return list;
+    const dbState = await this.readPartnerStateFromDb();
+    return (dbState?.partners ?? []).map((p) => {
+      const { passwordHash: _ignored, ...rest } = p;
+      return rest;
+    });
   }
 
   async approvePartnerAccount(
