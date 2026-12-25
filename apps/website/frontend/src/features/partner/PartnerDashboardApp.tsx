@@ -679,10 +679,10 @@ export function PartnerDashboardApp({
     NAV_ITEMS.find((item) => item.key === view)?.label ?? 'Dashboard';
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[#f5f7fb] min-[861px]:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid min-h-screen grid-cols-1 overflow-x-hidden bg-[#f5f7fb] min-[861px]:grid-cols-[260px_minmax(0,1fr)]">
       {/* Left Sidebar (matching Staff Portal) */}
       <aside className="flex flex-col border-b border-line bg-white px-4 py-4 min-[861px]:sticky min-[861px]:top-0 min-[861px]:h-screen min-[861px]:border-b-0 min-[861px]:border-r min-[861px]:py-6">
-        <div className="mb-5 flex items-center justify-between gap-2">
+        <div className="mb-4 flex items-center justify-between gap-2 min-[861px]:mb-5">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-brand text-[1.05rem] font-extrabold text-white">
               H
@@ -694,6 +694,23 @@ export function PartnerDashboardApp({
               </small>
             </span>
           </Link>
+
+          <div className="flex items-center gap-2 min-[861px]:hidden">
+            <span
+              className="grid size-8 flex-none place-items-center rounded-full bg-brand text-[0.75rem] font-extrabold text-white"
+              title={partner.organizationName}
+            >
+              {initials(partner.organizationName)}
+            </span>
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand/35 px-3 py-1.5 text-[0.78rem] font-bold text-brand transition hover:bg-[#eef2ff]"
+            >
+              <Icon name="LogOut" className="size-3.5" />
+              Sign Out
+            </button>
+          </div>
         </div>
 
         <p className="mb-2 hidden px-2 text-[0.72rem] font-bold uppercase tracking-[0.1em] text-mute min-[861px]:block">

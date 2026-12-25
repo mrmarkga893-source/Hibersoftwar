@@ -387,7 +387,7 @@ export function PortalApp() {
     <>
       <div
         id="app"
-        className="grid min-h-screen grid-cols-1 bg-page min-[861px]:grid-cols-[280px_minmax(0,1fr)]"
+        className="grid min-h-screen grid-cols-1 overflow-x-hidden bg-page min-[861px]:grid-cols-[280px_minmax(0,1fr)]"
       >
         {/* Mobile top bar */}
         <div className="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 min-[861px]:hidden">
@@ -686,13 +686,23 @@ export function PortalApp() {
                         {state.user.role}
                       </span>
                     </div>
+                    <a
+                      href={getWebsiteOrigin()}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setProfileOpen(false)}
+                      className="mt-2.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[0.86rem] font-bold text-ink transition hover:bg-tint hover:text-brand md:hidden"
+                    >
+                      <Icon name="globe" />
+                      <span>View Website</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
                         setProfileOpen(false);
                         void logout();
                       }}
-                      className="mt-2.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[0.86rem] font-bold text-danger transition hover:bg-danger-bg"
+                      className="mt-1.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[0.86rem] font-bold text-danger transition hover:bg-danger-bg"
                     >
                       <Icon name="log-out" />
                       <span>Sign out</span>
