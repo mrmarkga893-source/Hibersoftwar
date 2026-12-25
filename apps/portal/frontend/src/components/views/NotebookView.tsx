@@ -147,64 +147,10 @@ export function NotebookView({ state, today, busy, run }: ViewProps) {
   const pinnedCount = notes.filter((n) => n.pinned).length;
 
   const loadStarterExamples = () => {
-    const samples: Array<{
-      title: string;
-      content: string;
-      planType: PlanType;
-      priority: PriorityType;
-      color: ColorType;
-      pinned: boolean;
-      tasks: PersonalNoteTask[];
-    }> = [
-      {
-        title: 'Daily Focus & Client Follow-Up',
-        content: 'Key priorities for today across projects and customer calls.',
-        planType: 'Daily',
-        priority: 'High',
-        color: 'blue',
-        pinned: true,
-        tasks: [
-          { label: 'Review active projects & deadlines', done: true },
-          { label: 'Follow up with client on requirements', done: false },
-          { label: 'Check portal notifications & partner chat', done: false },
-        ],
-      },
-      {
-        title: 'Weekly Team Activity & Delivery Plan',
-        content: 'Weekly milestones for software delivery and training.',
-        planType: 'Weekly',
-        priority: 'Normal',
-        color: 'emerald',
-        pinned: false,
-        tasks: [
-          { label: 'Monday team alignment & task assignment', done: true },
-          { label: 'Wednesday mid-week testing & review', done: false },
-          { label: 'Friday client demo & invoice follow-up', done: false },
-        ],
-      },
-      {
-        title: 'Idea: Connected Business Suite Demo',
-        content: 'Showcase Inventory + Cargo + E-commerce working together.',
-        planType: 'Idea / Memo',
-        priority: 'Normal',
-        color: 'purple',
-        pinned: false,
-        tasks: [
-          { label: 'Prepare 3-minute live demo flow', done: false },
-          { label: 'Share proposal sheet with 2 prospects', done: false },
-        ],
-      },
-    ];
-    void run(async () => {
-      let latest = state;
-      for (const s of samples) {
-        latest = await portalApi.addPersonalNote({
-          ...s,
-          targetDate: today,
-        });
-      }
-      return latest;
-    }, 'Added 3 example plans to your notebook');
+    void run(
+      () => portalApi.addExampleNotes(),
+      'Added 3 example plans to your notebook',
+    );
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {

@@ -496,4 +496,7 @@ export const portalApi = {
   removePersonalNote(id: string) {
     return action(`/notebook/${id}/remove`);
   },
+  addExampleNotes() {
+    return action('/notebook/examples');
+  },
 };

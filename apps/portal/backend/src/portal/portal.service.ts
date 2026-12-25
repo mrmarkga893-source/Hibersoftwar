@@ -1224,4 +1224,80 @@ export class PortalService implements OnModuleInit {
     list.splice(index, 1);
     return this.persist(user);
   }
+
+  addExampleNotes(authorization: string | undefined) {
+    const user = this.requireUser(authorization);
+    this.assert(user, 'notes');
+    const now = new Date().toISOString();
+    const today = this.today();
+    const list = (this.data.notebook ??= []);
+    const samples: Array<{
+      title: string;
+      content: string;
+      planType: 'Daily' | 'Weekly' | 'Idea / Memo';
+      priority: 'Normal' | 'High';
+      color: 'blue' | 'emerald' | 'purple';
+      pinned: boolean;
+      tasks: { label: string; done: boolean }[];
+    }> = [
+      {
+        title: 'Daily Focus & Client Follow-Up',
+        content: 'Key priorities for today across projects and customer calls.',
+        planType: 'Daily',
+        priority: 'High',
+        color: 'blue',
+        pinned: true,
+        tasks: [
+          { label: 'Review active projects & deadlines', done: true },
+          { label: 'Follow up with client on requirements', done: false },
+          { label: 'Check portal notifications & partner chat', done: false },
+        ],
+      },
+      {
+        title: 'Weekly Team Activity & Delivery Plan',
+        content: 'Weekly milestones for software delivery and training.',
+        planType: 'Weekly',
+        priority: 'Normal',
+        color: 'emerald',
+        pinned: false,
+        tasks: [
+          { label: 'Monday team alignment & task assignment', done: true },
+          { label: 'Wednesday mid-week testing & review', done: false },
+          { label: 'Friday client demo & invoice follow-up', done: false },
+        ],
+      },
+      {
+        title: 'Idea: Connected Business Suite Demo',
+        content: 'Showcase Inventory + Cargo + E-commerce working together.',
+        planType: 'Idea / Memo',
+        priority: 'Normal',
+        color: 'purple',
+        pinned: false,
+        tasks: [
+          { label: 'Prepare 3-minute live demo flow', done: false },
+          { label: 'Share proposal sheet with 2 prospects', done: false },
+        ],
+      },
+    ];
+
+    for (const s of samples.reverse()) {
+      list.unshift({
+        id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ownerEmail: user.email.toLowerCase(),
+        ownerName: user.name,
+        title: s.title,
+        content: s.content,
+        planType: s.planType,
+        targetDate: today,
+        priority: s.priority,
+        color: s.color,
+        tasks: s.tasks,
+        pinned: s.pinned,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
+    return this.persist(user);
+  }
 }

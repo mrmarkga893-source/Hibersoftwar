@@ -485,4 +485,9 @@ export class PortalController {
   ) {
     return this.portal.removePersonalNote(authorization, id);
   }
+
+  @Post('notebook/examples')
+  addExampleNotes(@Headers('authorization') authorization: string | undefined) {
+    return this.portal.addExampleNotes(authorization);
+  }
 }
