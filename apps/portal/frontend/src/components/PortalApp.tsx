@@ -418,11 +418,11 @@ export function PortalApp() {
         </div>
 
         <nav
-          className="flex items-center gap-[0.3rem] overflow-x-auto border-b border-line bg-white px-4 py-2 min-[861px]:sticky min-[861px]:top-0 min-[861px]:flex min-[861px]:h-screen min-[861px]:flex-col min-[861px]:items-stretch min-[861px]:gap-1 min-[861px]:overflow-y-auto min-[861px]:border-b-0 min-[861px]:border-r min-[861px]:px-4 min-[861px]:py-5"
+          className="flex items-center gap-[0.3rem] overflow-x-auto border-b border-line bg-white px-4 py-2 min-[861px]:sticky min-[861px]:top-0 min-[861px]:flex min-[861px]:h-screen min-[861px]:flex-col min-[861px]:items-stretch min-[861px]:gap-0.5 min-[861px]:overflow-hidden min-[861px]:border-b-0 min-[861px]:border-r min-[861px]:px-3.5 min-[861px]:py-3.5"
           aria-label="Portal"
         >
-          <div className="mb-6 hidden items-center gap-[0.6rem] text-[1.2rem] font-extrabold min-[861px]:flex">
-            <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-brand font-display text-[1.1rem] font-extrabold text-white">
+          <div className="mb-3 hidden items-center gap-[0.6rem] text-[1.1rem] font-extrabold min-[861px]:flex">
+            <span className="grid size-8 flex-none place-items-center rounded-[10px] bg-brand font-display text-[1rem] font-extrabold text-white">
               H
             </span>
             <span>
@@ -430,7 +430,7 @@ export function PortalApp() {
               <small className="font-medium">Software Solutions Portal</small>
             </span>
           </div>
-          <p className="mb-1 hidden px-2 text-[0.72rem] font-bold uppercase tracking-[0.1em] text-mute min-[861px]:block">
+          <p className="mb-1 hidden px-2 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-mute min-[861px]:block">
             Workspace
           </p>
           {state.permissions.map((key) => {
@@ -440,7 +440,7 @@ export function PortalApp() {
               <button
                 key={key}
                 type="button"
-                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-[10px] px-[0.8rem] py-[0.55rem] text-left font-bold transition-colors min-[861px]:w-full min-[861px]:border-l-[3px] ${
+                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-[9px] px-[0.75rem] py-[0.4rem] text-left text-[0.88rem] font-bold transition-colors min-[861px]:w-full min-[861px]:border-l-[3px] ${
                   active
                     ? 'bg-tint text-brand min-[861px]:border-brand'
                     : 'text-mute hover:bg-tint hover:text-brand min-[861px]:border-transparent'
@@ -461,13 +461,13 @@ export function PortalApp() {
             );
           })}
 
-          <div className="mt-auto hidden border-t border-line pt-4 min-[861px]:block">
-            <div className="flex items-center gap-[0.6rem] px-2 pb-3">
-              <span className="grid size-[38px] flex-none place-items-center rounded-full bg-brand text-[0.84rem] font-extrabold text-white">
+          <div className="mt-auto hidden border-t border-line pt-2.5 min-[861px]:block">
+            <div className="flex items-center gap-[0.55rem] px-1.5 pb-2">
+              <span className="grid size-[34px] flex-none place-items-center rounded-full bg-brand text-[0.8rem] font-extrabold text-white">
                 {initials(state.user.name)}
               </span>
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                <b className="block text-[0.9rem] leading-[1.2]">
+                <b className="block text-[0.85rem] leading-[1.2]">
                   {state.user.name}
                 </b>
                 <small>{state.user.role}</small>
@@ -475,7 +475,7 @@ export function PortalApp() {
             </div>
             <button
               type="button"
-              className={buttonClass('outline', { extra: 'w-full' })}
+              className={buttonClass('outline', { small: true, extra: 'w-full' })}
               onClick={() => void logout()}
             >
               <Icon name="log-out" />
