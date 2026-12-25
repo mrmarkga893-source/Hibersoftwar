@@ -1,7 +1,9 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -11,6 +13,7 @@ import {
   scryptSync,
   timingSafeEqual,
 } from 'node:crypto';
+import { DatabaseService } from '../database/database.service';
 import type {
   ApprovePartnerAccountDto,
   CreateProposalDto,
@@ -99,18 +102,100 @@ export interface PartnerProposal {
   createdAt: string;
 }
 
+const CREATE_PARTNER_TABLE = `
+  create table if not exists public.partner_state (
+    id integer primary key,
+    data jsonb not null,
+    updated_at timestamptz not null default now()
+  )
+`;
+
+interface StoredPartnerState {
+  partners: StoredPartner[];
+  proposals: PartnerProposal[];
+  referrals: PartnerReferral[];
+}
+
 @Injectable()
-export class PartnersService {
+export class PartnersService implements OnModuleInit {
+  private readonly logger = new Logger(PartnersService.name);
   private readonly partners = new Map<string, StoredPartner>();
   private readonly proposals: PartnerProposal[] = [];
   private readonly referrals: PartnerReferral[] = [];
+  private saveChain: Promise<void> = Promise.resolve();
   private readonly tokenSecret =
     process.env.PARTNER_AUTH_SECRET ??
     process.env.INTERNAL_API_KEY ??
     'hibret-partner-dev-secret';
 
-  constructor() {
+  constructor(private readonly db: DatabaseService) {
     this.seedExamplePromoters();
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (!this.db.connected) return;
+    try {
+      await this.db.query(CREATE_PARTNER_TABLE);
+      const rows = await this.db.query<{ data: StoredPartnerState }>(
+        'select data from public.partner_state where id = 1',
+      );
+      if (rows[0]?.data) {
+        const saved = rows[0].data;
+        if (Array.isArray(saved.partners) && saved.partners.length > 0) {
+          this.partners.clear();
+          for (const p of saved.partners) {
+            this.partners.set(p.email.toLowerCase(), p);
+          }
+        }
+        if (Array.isArray(saved.proposals)) {
+          this.proposals.splice(0, this.proposals.length, ...saved.proposals);
+        }
+        if (Array.isArray(saved.referrals)) {
+          this.referrals.splice(0, this.referrals.length, ...saved.referrals);
+        }
+      } else {
+        await this.writeState(this.snapshot());
+      }
+    } catch (error) {
+      this.logger.error(
+        `Could not load partner state from Postgres: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private snapshot(): StoredPartnerState {
+    return {
+      partners: Array.from(this.partners.values()),
+      proposals: structuredClone(this.proposals),
+      referrals: structuredClone(this.referrals),
+    };
+  }
+
+  private async writeState(state: StoredPartnerState): Promise<void> {
+    if (!this.db.connected) return;
+    await this.db.query(
+      `insert into public.partner_state (id, data, updated_at)
+       values (1, $1::jsonb, now())
+       on conflict (id) do update set data = excluded.data, updated_at = now()`,
+      [JSON.stringify(state)],
+    );
+  }
+
+  private save(): Promise<void> {
+    if (!this.db.connected) return Promise.resolve();
+    const snap = this.snapshot();
+    this.saveChain = this.saveChain
+      .then(() => this.writeState(snap))
+      .catch((error: unknown) => {
+        this.logger.error(
+          `Could not save partner state: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    return this.saveChain;
   }
 
   private seedExamplePromoters(): void {
@@ -241,6 +326,7 @@ export class PartnersService {
     };
 
     this.partners.set(email, stored);
+    void this.save();
     const partner = this.toProfile(stored);
     return { token: this.issueToken(partner), partner };
   }
@@ -320,6 +406,7 @@ export class PartnersService {
         : '');
     proposal.approvedAt =
       status === 'Approved' ? new Date().toISOString() : null;
+    void this.save();
     return proposal;
   }
 
@@ -355,6 +442,7 @@ export class PartnersService {
     });
 
     this.proposals.unshift(proposal);
+    void this.save();
     return proposal;
   }
 
@@ -373,6 +461,7 @@ export class PartnersService {
     proposal.category = dto.category.trim();
     proposal.summary = dto.summary.trim();
     proposal.timeline = dto.timeline?.trim() || 'Flexible';
+    void this.save();
     return proposal;
   }
 
@@ -406,6 +495,7 @@ export class PartnersService {
       createdAt: new Date().toISOString(),
     });
 
+    void this.save();
     return proposal;
   }
 
@@ -427,6 +517,7 @@ export class PartnersService {
       attachments: attachments ?? [],
       createdAt: new Date().toISOString(),
     });
+    void this.save();
     return proposal;
   }
 
@@ -645,6 +736,7 @@ export class PartnersService {
     };
 
     this.referrals.unshift(referral);
+    void this.save();
     return referral;
   }
 
@@ -673,6 +765,7 @@ export class PartnersService {
       referral.status = dto.status;
     }
     referral.updatedAt = new Date().toISOString();
+    void this.save();
     return referral;
   }
 
@@ -698,6 +791,7 @@ export class PartnersService {
         Math.min(50, Number(dto.commissionPercent)),
       );
     }
+    void this.save();
     return this.toProfile(stored);
   }
 }
